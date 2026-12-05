@@ -305,6 +305,7 @@ public class BookingController {
     @GetMapping
     public String bookingPage(Authentication authentication, Model model,
                               @RequestParam(value = "start", required = false) String startIso,
+                              @RequestParam(value = "month", required = false) String monthIso,
                               @ModelAttribute("successMessage") String successMessage,
                               @ModelAttribute("errorMessage") String errorMessage) {
         User customer = userRepository.findByUsername(authentication.getName()).orElseThrow();
@@ -389,9 +390,45 @@ public class BookingController {
         model.addAttribute("nextStart", week1Monday.plusWeeks(2));
         model.addAttribute("dropoffTimes", dropoffTimes);
 
-        // banner logic on the current week (already used in JS)
-        model.addAttribute("hasWeekPaidThisWeek", bundleService.hasWeekPaid(customer, LocalDate.now(clock)));
+        model.addAttribute("hasWeekPaidThisWeek",
+                bundleService.hasWeekPaid(customer, LocalDate.now(clock)));
         model.addAttribute("today", LocalDate.now(clock));
+
+        // ==========================================
+        // Monthly Customer Booking Calendar
+        // ==========================================
+
+        // Default to the current month.
+        java.time.YearMonth displayMonth =
+                java.time.YearMonth.from(LocalDate.now(clock));
+
+        // Allow navigation to another month.
+        if (monthIso != null && !monthIso.isBlank()) {
+            try {
+                displayMonth = java.time.YearMonth.parse(monthIso);
+            } catch (Exception ex) {
+                // Invalid month: display the current month.
+            }
+        }
+
+        // First day of the selected month.
+        LocalDate firstDay = displayMonth.atDay(1);
+
+        // Start the calendar on Monday.
+        // Include days from the previous month when necessary.
+        LocalDate calendarStart =
+                pricingService.weekStartMonday(firstDay);
+
+        // Generate six complete calendar weeks (42 dates).
+        List<LocalDate> monthDays = IntStream.range(0, 42)
+                .mapToObj(calendarStart::plusDays)
+                .toList();
+
+        // Values for Thymeleaf.
+        model.addAttribute("displayMonth", displayMonth);
+        model.addAttribute("monthDays", monthDays);
+        model.addAttribute("prevMonth", displayMonth.minusMonths(1));
+        model.addAttribute("nextMonth", displayMonth.plusMonths(1));
 
         return "booking";
     }
@@ -496,8 +533,29 @@ public class BookingController {
                         && PricingRules.isAdvanceEligible(date, clock);
 
         if (isAfterHours) {
-            var base = PricingRules.AFTER_HOURS;
-            var total = base.multiply(BigDecimal.valueOf(dogCount));
+            LinkedHashSet<LocalDate> quotedDates = new LinkedHashSet<>();
+            if (multiDay && selectedDates != null && !selectedDates.isEmpty()) {
+                for (String raw : selectedDates) {
+                    try {
+                        LocalDate selected = LocalDate.parse(raw);
+                        if (isPickupDayServiceBlocked(customer, selected, serviceType)) {
+                            return Map.of("amount", "0.00", "currency", "USD",
+                                    "advanceEligible", false, "wantsAdvancePayApplied", false,
+                                    "weekAlreadyPaid", false,
+                                    "note", "After Hours cannot be booked on a boarding pickup day: " + selected);
+                        }
+                        quotedDates.add(selected);
+                    } catch (Exception e) {
+                        return Map.of("amount", "0.00", "currency", "USD",
+                                "advanceEligible", false, "wantsAdvancePayApplied", false,
+                                "weekAlreadyPaid", false, "note", "Invalid selectedDates value.");
+                    }
+                }
+            }
+            int dayCount = quotedDates.isEmpty() ? 1 : quotedDates.size();
+            var total = PricingRules.AFTER_HOURS
+                    .multiply(BigDecimal.valueOf(dogCount))
+                    .multiply(BigDecimal.valueOf(dayCount));
             return Map.of(
                     "amount", total.toString(),
                     "currency", "USD",
@@ -740,6 +798,7 @@ public class BookingController {
                                 @RequestParam(name = "boardingNights", defaultValue = "1") Integer boardingNights,
                                 @RequestParam(name = "multiDay", defaultValue = "false") boolean multiDay,
                                 @RequestParam(name = "selectedDates", required = false) List<String> selectedDates,
+                                @RequestParam(name = "selectedTimes", required = false) List<String> selectedTimes,
                                 RedirectAttributes redirectAttributes) {
 
         // --- HARD BLOCK: no bookings for past *days* ---
@@ -908,27 +967,44 @@ public class BookingController {
         // -------------------- DAYCARE MULTI-DAY: create multiple dates in one submit --------------------
         boolean isMultiDayDaycare = multiDay
                 && isDaycareFlag
-                && !isAfterHours
                 && !isBoardingFlag
                 && selectedDates != null
                 && !selectedDates.isEmpty();
 
         if (isMultiDayDaycare) {
 
-            // Parse & normalize date list (dedupe + keep order)
+            // Associate each selected date with its own drop-off time. Legacy callers
+            // that send no selectedTimes retain their existing shared "time" behavior.
             LinkedHashSet<LocalDate> dates = new LinkedHashSet<>();
-            for (String ds : selectedDates) {
+            Map<LocalDate, LocalTime> dateTimesByDate = new LinkedHashMap<>();
+            if (selectedTimes != null && selectedTimes.size() != selectedDates.size()) {
+                redirectAttributes.addFlashAttribute("errorMessage", "Dates and drop-off times do not match.");
+                return "redirect:/booking";
+            }
+            for (int i = 0; i < selectedDates.size(); i++) {
+                String ds = selectedDates.get(i);
                 if (ds == null || ds.isBlank()) continue;
                 try {
-                    dates.add(LocalDate.parse(ds.trim()));
+                    LocalDate selected = LocalDate.parse(ds.trim());
+                    LocalTime selectedTime = selectedTimes == null ? localTime :
+                            LocalTime.parse(selectedTimes.get(i));
+                    if (!dates.add(selected)) {
+                        redirectAttributes.addFlashAttribute("errorMessage", "Duplicate dates are not allowed.");
+                        return "redirect:/booking";
+                    }
+                    dateTimesByDate.put(selected, selectedTime);
                 } catch (Exception ex) {
-                    redirectAttributes.addFlashAttribute("errorMessage", "One of the selected dates was invalid.");
+                    redirectAttributes.addFlashAttribute("errorMessage", "A selected date or time was invalid.");
                     return "redirect:/booking";
                 }
             }
 
             if (dates.isEmpty()) {
                 redirectAttributes.addFlashAttribute("errorMessage", "Please select at least one date.");
+                return "redirect:/booking";
+            }
+            if (!dates.contains(requestedDate)) {
+                redirectAttributes.addFlashAttribute("errorMessage", "The first booking date must be included in selected dates.");
                 return "redirect:/booking";
             }
 
@@ -980,8 +1056,8 @@ public class BookingController {
             Map<LocalDate, Boolean> weekAlreadyPaidByWeekStart = new HashMap<>();
 
             for (LocalDate d : dates) {
-                boolean advEligible =
-                        PricingRules.isAdvanceEligible(d, clock);
+                boolean advEligible = PricingRules.isStandardDaycare(serviceType)
+                        && PricingRules.isAdvanceEligible(d, clock);
 
                 advEligibleByDate.put(d, advEligible);
 
@@ -1042,7 +1118,7 @@ public class BookingController {
                     booking.setCustomer(customer);
                     booking.setServiceType(serviceType);
                     booking.setDate(d);
-                    booking.setTime(localTime);
+                    booking.setTime(dateTimesByDate.get(d));
                     booking.setStatus("APPROVED");
                     booking.setDogCount(dogCount);
 
@@ -1053,7 +1129,9 @@ public class BookingController {
                     BigDecimal perDogBase;
 
                     // If not qualifying for prepay, use immediate bands (your PricingService logic)
-                    if (!wantsAdvancePayFinalForDay) {
+                    if (isAfterHours) {
+                        perDogBase = PricingRules.AFTER_HOURS;
+                    } else if (!wantsAdvancePayFinalForDay) {
                         perDogBase = pricingService.previewDaycarePrice(customer, d, serviceType, advEligible, false);
                     } else {
                         Booking temp = new Booking();

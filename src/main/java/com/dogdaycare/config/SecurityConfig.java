@@ -64,6 +64,7 @@ public class SecurityConfig {
                         // Customer area
                         .requestMatchers("/booking", "/booking/**").hasRole("CUSTOMER")
                         .requestMatchers("/uploads/**").hasRole("CUSTOMER")
+                        .requestMatchers("/rates-and-notes").hasRole("CUSTOMER")
 
                         // Everything else requires auth
                         .anyRequest().authenticated()

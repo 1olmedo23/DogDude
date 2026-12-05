@@ -1078,6 +1078,394 @@
                 font-size:.84rem;
             }
         }
+        /* ==========================================
+   Customer Dashboard - Compact Navigation
+   ========================================== */
+
+        .page-booking .dashboard-tabs-wrap {
+            margin-bottom: 1rem !important;
+        }
+
+        .page-booking .dashboard-tabs {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 0.35rem;
+            padding: 0.3rem;
+            border-radius: 0.85rem;
+            overflow-x: auto;
+            scrollbar-width: thin;
+        }
+
+        .page-booking .dashboard-tabs .nav-item {
+            flex: 1 0 auto;
+            min-width: 0;
+        }
+
+        .page-booking .dashboard-tabs .nav-link {
+            padding: 0.55rem 0.8rem;
+            border-radius: 0.65rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            white-space: nowrap;
+            text-align: center;
+        }
+
+        /* Keep all four tabs in one horizontal row on mobile */
+
+        @media (max-width: 767.98px) {
+
+            .page-booking .dashboard-tabs .nav-item {
+                flex: 0 0 auto;
+                min-width: 0;
+            }
+
+            .page-booking .dashboard-tabs .nav-link {
+                padding: 0.55rem 0.7rem;
+                font-size: 0.85rem;
+                text-align: center;
+            }
+        }
+
+        /* ==========================================
+   Monthly Booking Calendar
+   ========================================== */
+
+        .page-booking .monthly-calendar {
+            background: #fff;
+            border: 1px solid rgba(0,0,0,.08);
+            border-radius: 1rem;
+            padding: 1.25rem;
+        }
+
+        .page-booking .monthly-calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .page-booking .monthly-calendar-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            text-align: center;
+            margin: 0;
+            color: #0f172a;
+        }
+
+        .page-booking .monthly-calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 0.4rem;
+        }
+
+        .page-booking .monthly-weekday {
+            text-align: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: #64748b;
+            padding: 0.5rem 0;
+        }
+
+        .page-booking .monthly-day {
+            min-width: 0;
+            min-height: 105px;
+            padding: 0.65rem;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.65rem;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .page-booking .monthly-day-number {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .page-booking .monthly-day.outside-month {
+            background: #f8fafc;
+            opacity: 0.5;
+        }
+
+        .page-booking .monthly-day.past-date {
+            background: #f1f5f9;
+            opacity: 0.6;
+        }
+
+        .page-booking .monthly-day.today {
+            border: 2px solid #0d6efd;
+            background: #eff6ff;
+        }
+
+        .page-booking .monthly-booked-badge {
+            display: inline-block;
+            max-width: 100%;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 0.25rem 0.45rem;
+            border-radius: 0.4rem;
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        /* Tablet */
+
+        @media (max-width: 991.98px) {
+
+            .page-booking .monthly-day {
+                min-height: 85px;
+                padding: 0.45rem;
+            }
+
+        }
+
+        /* Mobile: keep seven calendar columns */
+
+        @media (max-width: 575.98px) {
+
+            .page-booking .monthly-calendar {
+                padding: 0.5rem;
+            }
+
+            .page-booking .monthly-calendar-header {
+                gap: 0.35rem;
+            }
+
+            .page-booking .monthly-calendar-title {
+                font-size: 1rem;
+            }
+
+            .page-booking .monthly-calendar-header .btn {
+                width: auto;
+                min-height: 36px;
+                margin-bottom: 0;
+                padding: 0.4rem 0.5rem;
+                font-size: 0.75rem;
+            }
+
+            .page-booking .monthly-calendar-grid {
+                gap: 0.2rem;
+            }
+
+            .page-booking .monthly-weekday {
+                font-size: 0.65rem;
+            }
+
+            .page-booking .monthly-day {
+                min-height: 62px;
+                padding: 0.25rem;
+                border-radius: 0.3rem;
+                gap: 0.2rem;
+            }
+
+            .page-booking .monthly-day-number {
+                font-size: 0.75rem;
+            }
+
+            .page-booking .monthly-booked-badge {
+                font-size: 0.55rem;
+                padding: 0.15rem 0.2rem;
+                overflow-wrap: anywhere;
+            }
+
+        }
+
+        /* ==========================================
+   Monthly Calendar - Date Selection
+   ========================================== */
+
+        .page-booking .monthly-day:not(.past-date):not(.outside-month) {
+            cursor: pointer;
+            transition:
+                    background-color .15s ease,
+                    border-color .15s ease,
+                    box-shadow .15s ease;
+        }
+
+        .page-booking .monthly-day:not(.past-date):not(.outside-month):hover {
+            background: #f0f7ff;
+            border-color: #86b7fe;
+        }
+
+        .page-booking .monthly-day:focus-visible {
+            outline: 3px solid #0d6efd;
+            outline-offset: 2px;
+        }
+
+        .page-booking .monthly-day.is-selected {
+            background: #dbeafe !important;
+            border: 2px solid #0d6efd !important;
+            box-shadow: 0 0 0 2px rgba(13, 110, 253, .15);
+        }
+
+        .page-booking .monthly-day.is-selected .monthly-day-number {
+            color: #0d6efd;
+            font-weight: 800;
+        }
+
+        .page-booking .monthly-day.past-date,
+        .page-booking .monthly-day.outside-month {
+            cursor: default;
+        }
+
+        /* ==========================================
+   Monthly Calendar - Service Selection
+   ========================================== */
+
+        .page-booking .monthly-service-panel {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 1rem;
+            padding: 1.25rem;
+        }
+
+        .page-booking .monthly-service-panel[hidden] {
+            display: none !important;
+        }
+
+        .page-booking .monthly-service-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.75rem;
+        }
+
+        .page-booking .monthly-service-option {
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.75rem;
+            padding: 1rem;
+            min-height: 75px;
+            font-weight: 600;
+            color: #1e293b;
+            text-align: center;
+            cursor: pointer;
+            transition: background-color .15s ease,
+            border-color .15s ease;
+        }
+
+        .page-booking .monthly-service-option:hover {
+            background: #eff6ff;
+            border-color: #0d6efd;
+        }
+
+        .page-booking .monthly-service-option:focus-visible {
+            outline: 3px solid #0d6efd;
+            outline-offset: 2px;
+        }
+
+        .page-booking .monthly-service-option.is-selected {
+            background: #dbeafe;
+            border: 2px solid #0d6efd;
+            color: #0b5ed7;
+        }
+
+        @media (max-width: 575.98px) {
+            .page-booking .monthly-service-panel {
+                padding: 0.85rem;
+            }
+
+            .page-booking .monthly-service-grid {
+                gap: 0.5rem;
+            }
+
+            .page-booking .monthly-service-option {
+                padding: 0.65rem;
+                min-height: 70px;
+                font-size: 0.8rem;
+            }
+        }
+
+        /* ==========================================
+   Monthly Booking - Details Panel
+   ========================================== */
+
+        .page-booking .monthly-details-panel {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 1rem;
+            padding: 1.25rem;
+        }
+
+        .page-booking .monthly-details-panel[hidden] {
+            display: none !important;
+        }
+
+        .page-booking .monthly-details-summary {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.75rem;
+            padding: 0.9rem 1rem;
+        }
+
+        @media (max-width: 575.98px) {
+            .page-booking .monthly-details-panel {
+                padding: 0.85rem;
+            }
+        }
+
+        /* ==========================================
+   Monthly Booking - Additional Days Prompt
+   ========================================== */
+
+        .page-booking .monthly-more-days-panel {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 1rem;
+            padding: 1.25rem;
+        }
+
+        .page-booking .monthly-more-days-panel[hidden] {
+            display: none !important;
+        }
+
+        @media (max-width: 575.98px) {
+            .page-booking .monthly-more-days-panel {
+                padding: 0.85rem;
+            }
+
+            .page-booking .monthly-more-days-panel .btn {
+                flex: 1 1 auto;
+            }
+        }
+
+        /* ==========================================
+   Monthly Booking - Multi-Date Selection
+   ========================================== */
+
+        .page-booking .monthly-selected-dates-panel {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 1rem;
+            padding: 1.25rem;
+        }
+
+        .page-booking .monthly-selected-dates-panel[hidden] {
+            display: none !important;
+        }
+
+        .page-booking .monthly-day.is-additional-date {
+            background: #dbeafe !important;
+            border: 2px solid #0d6efd !important;
+        }
+
+        .page-booking .monthly-selected-dates-panel .list-group-item {
+            padding: 0.75rem 1rem;
+        }
+
+        @media (max-width: 575.98px) {
+            .page-booking .monthly-selected-dates-panel {
+                padding: 0.85rem;
+            }
+        }
+        /* Monthly wizard: hide inactive pages; retain inline CSS until later refactoring. */
+        #monthlyBookingModal [hidden], #monthlyTimesPanel[hidden], #monthlyBoardingPanel[hidden],
+        #monthlyReviewPanel[hidden] { display: none !important; }
+        #monthlyBookingModal .modal-body > section:not([hidden]) { margin: 0; }
+        #monthlyBookingModal .modal-body { min-height: 180px; }
     </style>
 </head>
 
@@ -1112,34 +1500,6 @@
             </ul>
         </div>
 
-        <section class="booking-hero p-4 p-lg-5 mb-4">
-            <div class="row g-4 align-items-center">
-                <div class="col-xl-7">
-                    <h1 id="pageTitle" class="display-6 fw-bold mb-3">Book a Service</h1>
-                    <p id="pageDescription" class="lead text-secondary mb-0 text-compact ms-0">
-                        Manage one-time bookings, recurring daycare plans, uploaded records, and upcoming services
-                        from one place.
-                    </p>
-                </div>
-                <div class="col-xl-5">
-                    <div class="hero-kpis">
-                        <div class="hero-kpi">
-                            <div id="kpi1Label" class="kpi-label">Advance Pay</div>
-                            <div id="kpi1Value" class="kpi-value">Select "Pay in advance" to unlock discounted pricing. (Payments will be made in person or over the phone)</div>
-                        </div>
-                        <div class="hero-kpi">
-                            <div id="kpi2Label" class="kpi-label">Weekly Planning</div>
-                            <div id="kpi2Value" class="kpi-value">Book multiple days a week to maximize savings.</div>
-                        </div>
-                        <div class="hero-kpi">
-                            <div id="kpi3Label" class="kpi-label">Cancellations</div>
-                            <div id="kpi3Value" class="kpi-value">Cancel at any time. Boarding cancellations must be made 72 hours in advance.</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
         <div class="mb-4">
             <div class="alert alert-danger"
                  data-autoclose="20000"
@@ -1159,499 +1519,301 @@
 
                 <div class="planner-grid">
 
-                    <section class="planner-banner p-3 p-lg-4">
-                        <div class="d-flex align-items-center justify-content-between">
-                            <h5 class="mb-0">Rates &amp; Notes</h5>
-                            <button class="btn btn-outline-primary btn-sm" type="button"
-                                    id="ratesToggleBtn" aria-controls="ratesCollapse">
-                                View
-                            </button>
-                        </div>
-
-                        <div id="ratesCollapse" class="collapse mt-3 text-start text-md-center">
-                            <div class="text-compact mx-auto">
-                                <h4 class="d-none d-md-block fw-bold mb-2"><u>Rates</u></h4>
-
-                                <p class="mb-1">
-                                    <strong>Regular Rate</strong> <br> → $50/Daycare <br> → $60/Daycare + Evening
-                                </p>
-                                <p class="mb-3">
-                                    <strong>Daycare + After Hours</strong> → $75 per dog
-                                </p>
-
-                                <h4 class="d-none d-md-block fw-bold mt-3 mb-2"><u>Discounted Rates</u></h4>
-                                <p class="mb-2">
-                                    <strong>Select pay in advance to unlock discounts.</strong>
-                                </p>
-                                <p class="mb-1">
-                                    Prepay <strong>1–3 qualifying dog-days</strong><br>
-                                    → $45 per dog / Daycare 6AM–3PM<br>
-                                    → $50 per dog / Daycare 6AM–8PM
-                                </p>
-                                <p class="mb-2">
-                                    Prepay <strong>4+ qualifying dog-days</strong><br>
-                                    → $40 per dog / Daycare 6AM–3PM<br>
-                                    → $45 per dog / Daycare 6AM–8PM
-                                </p>
-                                <p class="mb-3">
-                                    To activate the discount, check <strong>Pay in advance</strong> when booking.
-                                </p>
-
-                                <h4 class="d-none d-md-block fw-bold mt-3 mb-2"><u>Notes</u></h4>
-                                <p class="mb-1">When you pay in advance for a week, any bookings made after payment are counted as regular rate for that week.</p>
-                                <p class="mb-1">Discounted boarding rates are still upheld even if booked within 24 hours.</p>
-                                <p class="mb-1"><strong>Payment</strong> will be collected separately via phone or in person.</p><br>
-                                <p class="mb-3"><strong>A week is Monday through Sunday.</strong></p>
-
-                                <p class="mb-3">
-                                    Boarding rates are based on your previous calendar month's
-                                    booked daycare and boarding activity.
-                                </p>
-
-                                <h4 class="d-none d-md-block fw-bold mt-3 mb-2"><u>Cancellations</u></h4>
-                                <p class="mb-1">You can cancel at any time.</p>
-                                <p class="mb-1">Any cancellations made after payment will be automatically credited for next service if within 30 days.</p>
-                                <p class="mb-1">Credit will expire after 30 days.</p>
-                                <p class="mb-0"><strong>Boarding cancellations </strong>must be made 72 hours in advance.</p>
-                            </div>
-                        </div>
-                    </section>
-
                     <section class="section-card">
                         <div class="section-head d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3 planner-nav">
                             <div>
-                                <div class="section-title">Booking Planner</div>
-                                <p class="section-subtitle">Choose a service to open booking actions.</p>
-                            </div>
-                            <div class="d-flex gap-2 flex-column flex-sm-row">
-                                <a class="btn btn-outline-secondary planner-nav-btn" th:href="@{|/booking?start=${prevStart}|}">← Prev 2 Weeks</a>
-                                <a class="btn btn-outline-secondary planner-nav-btn" th:href="@{|/booking?start=${nextStart}|}">Next 2 Weeks →</a>
+                                <div class="section-title">Booking Calendar</div>
+                                <p class="section-subtitle">Select a day to get started.</p>
                             </div>
                         </div>
 
                         <div class="section-body">
 
-                            <!-- WEEK 1 -->
-                            <div class="week-shell mb-4">
-                                <div class="week-body" th:with="weekPaid=${week1Paid}">
-                                    <div class="alert alert-static week-banner text-center"
-                                         th:classappend="${week1Paid} ? ' alert-info' : ' alert-secondary'">
-                                        <div th:if="${!week1Paid}">
-                                            <!-- Week: -->
-                                            <span th:text="${#temporals.format(week1Monday, 'MMM d')}"></span>
-                                            –
-                                            <span th:text="${#temporals.format(week1Monday.plusDays(6), 'MMM d')}"></span>
-                                        </div>
-                                        <div th:if="${week1Paid}">
-                                            <strong>Week paid:</strong> You’ve already paid for daycare this week. Additional daycare this week is regular rate.<br/>
-                                            <!-- Week: -->
-                                            <span th:text="${#temporals.format(week1Monday, 'MMM d')}"></span>
-                                            –
-                                            <span th:text="${#temporals.format(week1Monday.plusDays(6), 'MMM d')}"></span>
-                                        </div>
-                                    </div>
+                            <!-- ==========================================
+     Monthly Booking Calendar
+     ========================================== -->
 
-                                    <div class="calendar-head">
-                                        <div>
-                                            <h5 class="calendar-month"
-                                                th:text="${#temporals.format(week1Monday, 'MMMM yyyy')}">March 2025</h5>
-                                            <p class="calendar-subtext mb-0">Choose a service to open booking actions.</p>
-                                        </div>
-                                    </div>
+                            <section class="monthly-calendar mb-4"
+                                     aria-label="Monthly booking calendar">
 
-                                    <div class="calendar-grid">
-                                        <div class="calendar-label">Mon</div>
-                                        <div class="calendar-label">Tue</div>
-                                        <div class="calendar-label">Wed</div>
-                                        <div class="calendar-label">Thu</div>
-                                        <div class="calendar-label">Fri</div>
-                                        <div class="calendar-label">Sat</div>
-                                        <div class="calendar-label">Sun</div>
+                                <!-- Month navigation -->
+                                <div class="monthly-calendar-header">
 
-                                        <div class="calendar-cell" th:each="d : ${week1Days}">
-                                            <span class="badge text-bg-secondary small badge-booked"
-                                                  th:if="${#maps.containsKey(bookedByDate, d)}"
-                                                  th:text="${#strings.defaultString(bookedByDate[d], 'Booked')}">Booked</span>
+                                    <a class="btn btn-outline-secondary btn-sm"
+                                       th:href="@{/booking(month=${prevMonth})}"
+                                       aria-label="Previous month">
+                                        &larr; Previous
+                                    </a>
 
-                                            <div th:class="${'day-tile' + (d.equals(today) ? ' is-today' : '') + (#maps.containsKey(bookedByDate, d) ? ' is-booked' : '')}"
-                                                 th:attr="aria-current=${d.equals(today)} ? 'date' : null,
-                                                 data-date=${#temporals.format(d,'yyyy-MM-dd')}">
+                                    <h2 class="monthly-calendar-title"
+                                        th:text="${#temporals.format(displayMonth.atDay(1), 'MMMM yyyy')}">
+                                        December 2026
+                                    </h2>
 
-                                                <div class="tile-head d-flex justify-content-between align-items-start gap-2">
-                                                    <div>
-                                                        <strong th:text="${#temporals.format(d, 'EEE MMM d')}">Mon Mar 1</strong>
-                                                    </div>
-                                                    <div class="d-flex gap-2 align-items-center">
-                                                        <span class="badge bg-primary-subtle text-primary small"
-                                                              th:if="${d.equals(today)}">Today</span>
-                                                    </div>
-                                                </div>
+                                    <a class="btn btn-outline-secondary btn-sm"
+                                       th:href="@{/booking(month=${nextMonth})}"
+                                       aria-label="Next month">
+                                        Next &rarr;
+                                    </a>
 
-                                                <span class="badge bg-warning-subtle text-warning small mb-2"
-                                                      th:if="${pickupDays != null and pickupDays.contains(d)}">
-                                                    Pickup day
-                                                </span>
-
-                                                <div class="service-actions">
-                                                    <button class="btn btn-outline-primary btn-sm svc-btn"
-                                                            data-variant="primary"
-                                                            data-service="Daycare (6 AM - 3 PM)"
-                                                            th:attr="data-date=${d}"
-                                                            th:disabled="${d.isBefore(today)}"
-                                                            th:classappend="${d.isBefore(today)} ? ' disabled' : ''">
-                                                        Daycare <small>6AM – 3PM</small>
-                                                    </button>
-
-                                                    <button class="btn btn-outline-primary btn-sm svc-btn"
-                                                            data-variant="primary"
-                                                            data-service="Daycare (6 AM - 8 PM)"
-                                                            th:attr="data-date=${d}"
-                                                            th:disabled="${d.isBefore(today)}"
-                                                            th:classappend="${d.isBefore(today)} ? ' disabled' : ''">
-                                                        Daycare + Evening <small>6AM – 8PM</small>
-                                                    </button>
-
-                                                    <button class="btn btn-outline-primary btn-sm svc-btn"
-                                                            data-variant="primary"
-                                                            data-service="Daycare After Hours (6 AM - 11 PM)"
-                                                            th:attr="data-date=${d}"
-                                                            th:disabled="${d.isBefore(today) or (pickupDays != null and pickupDays.contains(d))}"
-                                                            th:classappend="${d.isBefore(today) or (pickupDays != null and pickupDays.contains(d))} ? ' disabled' : ''"
-                                                            th:title="${(pickupDays != null and pickupDays.contains(d))} ? 'After Hours is unavailable on boarding pickup days.' : null">
-                                                        Daycare + After Hours <small>6AM – 11PM</small>
-                                                    </button>
-
-                                                    <button class="btn btn-outline-secondary btn-sm svc-btn"
-                                                            data-variant="secondary"
-                                                            data-service="Boarding"
-                                                            th:attr="data-date=${d}"
-                                                            th:disabled="${d.isBefore(today)}"
-                                                            th:classappend="${d.isBefore(today)} ? ' disabled' : ''">
-                                                        Boarding
-                                                    </button>
-                                                </div>
-
-                                                <form class="day-form d-none" method="post" th:action="@{/booking}">
-                                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
-                                                    <input type="hidden" name="serviceType">
-                                                    <input type="hidden" name="date">
-
-                                                    <div class="day-form-panel">
-                                                        <div class="mb-2">
-                                                            <label class="form-label small">Drop-off time</label>
-                                                            <select name="time" class="form-select form-select-sm" required>
-                                                                <option th:each="t : ${dropoffTimes}" th:value="${t}" th:text="${t}">06:00</option>
-                                                            </select>
-                                                        </div>
-
-                                                        <div class="mb-2">
-                                                            <label class="form-label small">Number of dogs</label>
-                                                            <select name="dogCount" class="form-select form-select-sm">
-                                                                <option value="1" selected>1</option>
-                                                                <option value="2">2</option>
-                                                                <option value="3">3</option>
-                                                                <option value="4">4</option>
-                                                                <option value="5">5</option>
-                                                            </select>
-                                                            <div class="form-text">How many dogs for this service?</div>
-                                                        </div>
-
-                                                        <div class="mb-2 boarding-only d-none">
-                                                            <label class="form-label small">Boarding nights</label>
-                                                            <select name="boardingNights" class="form-select form-select-sm">
-                                                                <option value="1" selected>1 night</option>
-                                                                <option value="2">2 nights</option>
-                                                                <option value="3">3 nights</option>
-                                                                <option value="4">4 nights</option>
-                                                                <option value="5">5 nights</option>
-                                                                <option value="6">6 nights</option>
-                                                                <option value="7">7 nights</option>
-                                                                <option value="8">8 nights</option>
-                                                                <option value="9">9 nights</option>
-                                                                <option value="10">10 nights</option>
-                                                                <option value="11">11 nights</option>
-                                                                <option value="12">12 nights</option>
-                                                                <option value="13">13 nights</option>
-                                                                <option value="14">14 nights</option>
-                                                                <option value="15">15 nights</option>
-                                                                <option value="16">16 nights</option>
-                                                                <option value="17">17 nights</option>
-                                                                <option value="18">18 nights</option>
-                                                                <option value="19">19 nights</option>
-                                                                <option value="20">20 nights</option>
-                                                                <option value="21">21 nights</option>
-                                                                <option value="22">22 nights</option>
-                                                                <option value="23">23 nights</option>
-                                                                <option value="24">24 nights</option>
-                                                                <option value="25">25 nights</option>
-                                                                <option value="26">26 nights</option>
-                                                                <option value="27">27 nights</option>
-                                                                <option value="28">28 nights</option>
-                                                                <option value="29">29 nights</option>
-                                                                <option value="30">30 nights</option>
-                                                            </select>
-                                                            <div class="form-text">Select the number of nights for this boarding stay.</div>
-                                                        </div>
-
-                                                        <div class="form-check mb-2 small daycare-only" th:classappend="${weekPaid} ? ' opacity-50' : ''">
-                                                            <input class="form-check-input" type="checkbox" name="wantsAdvancePay" value="true" th:disabled="${weekPaid}">
-                                                            <label class="form-check-label">Pay in advance</label>
-                                                            <div class="form-text" data-prepay-msg
-                                                                 th:text="${weekPaid} ? 'This week is already paid. Additional daycare is at regular rate.' : 'Advance-pay pricing closes at 2:00 AM Pacific on the service date.'">
-                                                                Advance-pay pricing closes at 2:00 AM Pacific on the service date.
-                                                            </div>
-                                                        </div>
-
-                                                        <div class="form-check mb-2 small daycare-only">
-                                                            <input class="form-check-input" type="checkbox" name="multiDay" value="true" data-multiday>
-                                                            <label class="form-check-label">Book multiple days</label>
-                                                            <div class="form-text">Turn this on, then tap other days to add or remove them.</div>
-                                                        </div>
-
-                                                        <div class="selected-dates-inputs"></div>
-
-                                                        <div class="d-flex align-items-center justify-content-between mb-3">
-                                                            <small class="quote-pill" data-quote>Est. —</small>
-                                                        </div>
-
-                                                        <div class="d-grid">
-                                                            <button type="submit" class="btn btn-custom btn-sm">Book</button>
-                                                        </div>
-                                                    </div>
-                                                </form>
-                                            </div>
-                                        </div>
-                                    </div>
                                 </div>
-                            </div>
 
-                            <section id="bookingFlowCard" class="booking-flow-card mb-4">
-                                <div class="booking-flow-head d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
-                                    <div>
-                                        <div class="section-title mb-1">Booking Details</div>
-                                        <p class="section-subtitle mb-0">Complete booking details here.</p>
+                                <!-- Weekday headings -->
+                                <div class="monthly-calendar-grid">
+
+                                    <div class="monthly-weekday">Mon</div>
+                                    <div class="monthly-weekday">Tue</div>
+                                    <div class="monthly-weekday">Wed</div>
+                                    <div class="monthly-weekday">Thu</div>
+                                    <div class="monthly-weekday">Fri</div>
+                                    <div class="monthly-weekday">Sat</div>
+                                    <div class="monthly-weekday">Sun</div>
+
+                                    <!-- Calendar dates -->
+                                    <div class="monthly-day"
+                                         th:each="d : ${monthDays}"
+                                         th:classappend="${!d.getMonth().equals(displayMonth.getMonth()) ? ' outside-month' : ''}
+                                         + ${d.equals(today) ? ' today' : ''}
+                                         + ${d.isBefore(today) ? ' past-date' : ''}"
+                                         th:attr="data-date=${#temporals.format(d, 'yyyy-MM-dd')},
+                                         role=${!d.isBefore(today) and d.getMonth().equals(displayMonth.getMonth()) ? 'button' : null},
+                                         tabindex=${!d.isBefore(today) and d.getMonth().equals(displayMonth.getMonth()) ? '0' : null},
+                                         aria-disabled=${d.isBefore(today) or !d.getMonth().equals(displayMonth.getMonth()) ? 'true' : 'false'},
+                                         aria-pressed=${!d.isBefore(today) and d.getMonth().equals(displayMonth.getMonth()) ? 'false' : null}">
+
+            <span class="monthly-day-number"
+                  th:text="${d.dayOfMonth}">
+                1
+            </span>
+
+                                        <!-- Existing reservations -->
+                                        <span class="monthly-booked-badge"
+                                              th:if="${#maps.containsKey(bookedByDate, d)
+                           and !d.isBefore(today)}">
+                Booked
+            </span>
+
                                     </div>
-                                    <button type="button" id="bookingFlowCloseBtn" class="btn btn-outline-secondary btn-sm">
-                                        Clear Selection
+
+                                </div>
+
+                                <p class="text-secondary small mt-3 mb-0">
+                                    Select a day to get started.
+                                </p>
+
+                            </section>
+
+                            <!-- ==========================================
+                            Monthly Calendar - Service Selection
+                            ========================================== -->
+
+                            <section id="monthlyServicePanel"
+                                     class="monthly-service-panel mb-4"
+                                     hidden>
+                                <div class="d-flex justify-content-between
+                                align-items-center gap-3 mb-3">
+
+                                    <div>
+                                        <h3 class="h5 fw-bold mb-1">
+                                            Choose a Service
+                                        </h3>
+
+                                        <p class="text-secondary small mb-0">
+                                            Selected date:
+                                            <strong id="monthlySelectedDate"></strong>
+                                        </p>
+                                    </div>
+
+                                    <button type="button"
+                                            class="btn btn-outline-secondary btn-sm"
+                                            id="monthlyServiceClose"
+                                            aria-label="Close service selection">
+                                        Close
                                     </button>
                                 </div>
 
-                                <div class="booking-flow-body">
-                                    <div class="booking-flow-meta">
-                                        <div class="booking-flow-meta-card">
-                                            <div class="booking-flow-label">Selected Date</div>
-                                            <div id="bookingFlowDate" class="booking-flow-value">—</div>
-                                        </div>
+                                <div class="monthly-service-grid">
 
-                                        <div class="booking-flow-meta-card">
-                                            <div class="booking-flow-label">Selected Service</div>
-                                            <div id="bookingFlowService" class="booking-flow-value">—</div>
-                                        </div>
+                                    <button type="button"
+                                            class="monthly-service-option"
+                                            data-service="Daycare (6 AM - 3 PM)">
+                                        Daycare (6 AM - 3 PM)
+                                    </button>
 
-                                        <div class="booking-flow-meta-card">
-                                            <div class="booking-flow-label">Estimated Total</div>
-                                            <div id="bookingFlowEstimate" class="booking-flow-value">Est. —</div>
-                                        </div>
-                                    </div>
+                                    <button type="button"
+                                            class="monthly-service-option"
+                                            data-service="Daycare (6 AM - 8 PM)">
+                                        Daycare (6 AM - 8 PM)
+                                    </button>
 
-                                    <form id="bookingFlowForm" method="post" th:action="@{/booking}">
-                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
-                                        <input type="hidden" name="serviceType" id="bookingFlowServiceInput">
-                                        <input type="hidden" name="date" id="bookingFlowDateInput">
+                                    <button type="button"
+                                            class="monthly-service-option"
+                                            data-service="Daycare After Hours (6 AM - 11 PM)">
+                                        Daycare After Hours (6 AM - 11 PM)
+                                    </button>
 
-                                        <div class="row g-3">
-                                            <div class="col-lg-4">
-                                                <label class="form-label small">Drop-off time</label>
-                                                <select name="time" id="bookingFlowTime" class="form-select" required>
-                                                    <option th:each="t : ${dropoffTimes}" th:value="${t}" th:text="${t}">06:00</option>
-                                                </select>
-                                            </div>
+                                    <button type="button"
+                                            class="monthly-service-option"
+                                            data-service="Boarding">
+                                        Boarding
+                                    </button>
 
-                                            <div class="col-lg-4">
-                                                <label class="form-label small">Number of dogs</label>
-                                                <select name="dogCount" id="bookingFlowDogCount" class="form-select">
-                                                    <option value="1" selected>1</option>
-                                                    <option value="2">2</option>
-                                                    <option value="3">3</option>
-                                                    <option value="4">4</option>
-                                                    <option value="5">5</option>
-                                                </select>
-                                                <div class="form-text">How many dogs for this service?</div>
-                                            </div>
-
-                                            <div class="col-lg-4 booking-flow-boarding-only d-none">
-                                                <label class="form-label small">Boarding nights</label>
-                                                <select name="boardingNights" id="bookingFlowBoardingNights" class="form-select">
-                                                    <option value="1" selected>1 night</option>
-                                                    <option value="2">2 nights</option>
-                                                    <option value="3">3 nights</option>
-                                                    <option value="4">4 nights</option>
-                                                    <option value="5">5 nights</option>
-                                                    <option value="6">6 nights</option>
-                                                    <option value="7">7 nights</option>
-                                                    <option value="8">8 nights</option>
-                                                    <option value="9">9 nights</option>
-                                                    <option value="10">10 nights</option>
-                                                    <option value="11">11 nights</option>
-                                                    <option value="12">12 nights</option>
-                                                    <option value="13">13 nights</option>
-                                                    <option value="14">14 nights</option>
-                                                    <option value="15">15 nights</option>
-                                                    <option value="16">16 nights</option>
-                                                    <option value="17">17 nights</option>
-                                                    <option value="18">18 nights</option>
-                                                    <option value="19">19 nights</option>
-                                                    <option value="20">20 nights</option>
-                                                    <option value="21">21 nights</option>
-                                                    <option value="22">22 nights</option>
-                                                    <option value="23">23 nights</option>
-                                                    <option value="24">24 nights</option>
-                                                    <option value="25">25 nights</option>
-                                                    <option value="26">26 nights</option>
-                                                    <option value="27">27 nights</option>
-                                                    <option value="28">28 nights</option>
-                                                    <option value="29">29 nights</option>
-                                                    <option value="30">30 nights</option>
-                                                </select>
-                                                <div class="form-text">Select the number of nights for this boarding stay.</div>
-                                            </div>
-                                        </div>
-
-                                        <div class="mt-3 booking-flow-daycare-only">
-                                            <div class="form-check mb-2 small" id="bookingFlowAdvanceWrap">
-                                                <input class="form-check-input" type="checkbox" name="wantsAdvancePay" value="true" id="bookingFlowAdvancePay">
-                                                <label class="form-check-label" for="bookingFlowAdvancePay">Pay in advance</label>
-                                                <div class="form-text" id="bookingFlowPrepayMsg">Checking advance-pay eligibility...</div>
-                                            </div>
-
-                                            <div class="form-check mb-2 small" id="bookingFlowMultiWrap">
-                                                <input class="form-check-input" type="checkbox" name="multiDay" value="true" data-multiday id="bookingFlowMultiDay">
-                                                <label class="form-check-label" for="bookingFlowMultiDay">Book multiple days</label>
-                                                <div class="form-text">Click this, then tap other days above or below to add or remove them.</div>
-                                            </div>
-                                        </div>
-
-                                        <div id="multiDayHelper" class="multiday-helper" aria-live="polite">
-                                            <div class="multiday-helper-title">Select other dates</div>
-                                            <p class="multiday-helper-text">
-                                                Service will be the same for each day selected.
-                                            </p>
-                                        </div>
-
-                                        <div id="bookingFlowSelectedDatesSummary" class="form-text mb-3">Selected dates: —</div>
-                                        <div class="selected-dates-inputs"></div>
-
-                                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-3">
-                                            <small id="bookingFlowQuote" class="quote-pill" data-quote>Est. —</small>
-                                            <button type="submit" class="btn btn-custom">Book</button>
-                                        </div>
-                                    </form>
                                 </div>
+
+                                <p id="monthlyServiceFeedback"
+                                   class="small text-secondary mt-3 mb-0"
+                                   role="status"
+                                   aria-live="polite"></p>
+
                             </section>
 
-                            <!-- WEEK 2 -->
-                            <div class="week-shell">
-                                <div class="week-body" th:with="weekPaid=${week2Paid}">
-                                    <div class="alert alert-static week-banner text-center"
-                                         th:classappend="${week2Paid} ? ' alert-info' : ' alert-secondary'">
-                                        <div th:if="${!week2Paid}">
-                                            <!-- Week: -->
-                                            <span th:text="${#temporals.format(week2Monday, 'MMM d')}"></span>
-                                            –
-                                            <span th:text="${#temporals.format(week2Monday.plusDays(6), 'MMM d')}"></span>
-                                        </div>
-                                        <div th:if="${week2Paid}">
-                                            <strong>Week paid:</strong> You’ve already paid for daycare this week. Additional daycare this week is regular rate.<br/>
-                                            <!-- Week: -->
-                                            <span th:text="${#temporals.format(week2Monday, 'MMM d')}"></span>
-                                            –
-                                            <span th:text="${#temporals.format(week2Monday.plusDays(6), 'MMM d')}"></span>
-                                        </div>
-                                    </div>
+                            <!-- ==========================================
+     Monthly Booking - Details Panel
+     ========================================== -->
 
-                                    <div class="calendar-head">
-                                        <div>
-                                            <h5 class="calendar-month" th:text="${#temporals.format(week2Monday, 'MMMM yyyy')}">March 2025</h5>
-                                            <p class="calendar-subtext mb-0">Choose a service to open booking actions.</p>
-                                        </div>
-                                    </div>
+                            <section id="monthlyDetailsPanel"
+                                     class="monthly-details-panel mb-4"
+                                     hidden>
 
-                                    <div class="calendar-grid">
-                                        <div class="calendar-label">Mon</div>
-                                        <div class="calendar-label">Tue</div>
-                                        <div class="calendar-label">Wed</div>
-                                        <div class="calendar-label">Thu</div>
-                                        <div class="calendar-label">Fri</div>
-                                        <div class="calendar-label">Sat</div>
-                                        <div class="calendar-label">Sun</div>
+                                <h3 class="h5 fw-bold mb-3">
+                                    Booking Details
+                                </h3>
 
-                                        <div class="calendar-cell" th:each="d : ${week2Days}">
-                                            <span class="badge text-bg-secondary small badge-booked"
-                                                  th:if="${#maps.containsKey(bookedByDate, d)}"
-                                                  th:text="${#strings.defaultString(bookedByDate[d], 'Booked')}">Booked</span>
-
-                                            <div th:class="${'day-tile' + (d.equals(today) ? ' is-today' : '') + (#maps.containsKey(bookedByDate, d) ? ' is-booked' : '')}"
-                                                 th:attr="aria-current=${d.equals(today)} ? 'date' : null,
-                                                 data-date=${#temporals.format(d,'yyyy-MM-dd')}">
-
-                                                <div class="tile-head d-flex justify-content-between align-items-start gap-2">
-                                                    <div>
-                                                        <strong th:text="${#temporals.format(d, 'EEE MMM d')}">Mon Mar 1</strong>
-                                                    </div>
-                                                    <div class="d-flex gap-2 align-items-center">
-                                                        <span class="badge bg-primary-subtle text-primary small"
-                                                              th:if="${d.equals(today)}">Today</span>
-                                                    </div>
-                                                </div>
-
-                                                <span class="badge bg-warning-subtle text-warning small mb-2"
-                                                      th:if="${pickupDays != null and pickupDays.contains(d)}">
-                                                    Pickup day
-                                                </span>
-
-                                                <div class="service-actions">
-                                                    <button class="btn btn-outline-primary btn-sm svc-btn"
-                                                            data-variant="primary"
-                                                            data-service="Daycare (6 AM - 3 PM)"
-                                                            th:attr="data-date=${d}"
-                                                            th:disabled="${d.isBefore(today)}"
-                                                            th:classappend="${d.isBefore(today)} ? ' disabled' : ''">
-                                                        Daycare <small>6AM – 3PM</small>
-                                                    </button>
-
-                                                    <button class="btn btn-outline-primary btn-sm svc-btn"
-                                                            data-variant="primary"
-                                                            data-service="Daycare (6 AM - 8 PM)"
-                                                            th:attr="data-date=${d}"
-                                                            th:disabled="${d.isBefore(today)}"
-                                                            th:classappend="${d.isBefore(today)} ? ' disabled' : ''">
-                                                        Daycare + Evening <small>6AM – 8PM</small>
-                                                    </button>
-
-                                                    <button class="btn btn-outline-primary btn-sm svc-btn"
-                                                            data-variant="primary"
-                                                            data-service="Daycare After Hours (6 AM - 11 PM)"
-                                                            th:attr="data-date=${d}"
-                                                            th:disabled="${d.isBefore(today) or (pickupDays != null and pickupDays.contains(d))}"
-                                                            th:classappend="${d.isBefore(today) or (pickupDays != null and pickupDays.contains(d))} ? ' disabled' : ''"
-                                                            th:title="${(pickupDays != null and pickupDays.contains(d))} ? 'After Hours is unavailable on boarding pickup days.' : null">
-                                                        Daycare + After Hours <small>6AM – 11PM</small>
-                                                    </button>
-
-                                                    <button class="btn btn-outline-secondary btn-sm svc-btn"
-                                                            data-variant="secondary"
-                                                            data-service="Boarding"
-                                                            th:attr="data-date=${d}"
-                                                            th:disabled="${d.isBefore(today)}"
-                                                            th:classappend="${d.isBefore(today)} ? ' disabled' : ''">
-                                                        Boarding
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
+                                <div class="monthly-details-summary mb-3">
+                                    <strong id="monthlyDetailsService"></strong>
+                                    <div id="monthlyDetailsDate"
+                                         class="small text-secondary mt-1"></div>
                                 </div>
-                            </div>
+
+                                <div class="row g-3">
+
+                                    <div class="col-md-6">
+                                        <label for="monthlyDropoffTime"
+                                               class="form-label fw-semibold">
+                                            Drop-off Time
+                                        </label>
+
+                                        <select id="monthlyDropoffTime"
+                                                class="form-select">
+
+                                            <option th:each="t : ${dropoffTimes}"
+                                                    th:value="${t}"
+                                                    th:text="${t}">
+                                            </option>
+
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label for="monthlyDogCount"
+                                               class="form-label fw-semibold">
+                                            Number of Dogs
+                                        </label>
+
+                                        <select id="monthlyDogCount"
+                                                class="form-select">
+                                            <option value="1">1 dog</option>
+                                            <option value="2">2 dogs</option>
+                                            <option value="3">3 dogs</option>
+                                            <option value="4">4 dogs</option>
+                                            <option value="5">5 dogs</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-12" id="monthlyPrepayContainer">
+                                        <div class="form-check">
+                                            <input class="form-check-input"
+                                                   type="checkbox"
+                                                   id="monthlyWantsAdvancePay">
+
+                                            <label class="form-check-label"
+                                                   for="monthlyWantsAdvancePay">
+                                                Pay in advance (if eligible)
+                                            </label>
+                                            <div id="monthlyPrepayMessage" class="form-text"></div>
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                                <p class="small text-secondary mt-3 mb-0">
+                                    You will be able to review your booking
+                                    before submitting it.
+                                </p>
+
+                            </section>
+
+                            <!-- ==========================================
+     Monthly Booking - Additional Days Prompt
+     ========================================== -->
+
+                            <section id="monthlyMoreDaysPanel"
+                                     class="monthly-more-days-panel mb-4"
+                                     hidden>
+
+                                <h3 class="h5 fw-bold mb-2">
+                                    Book more days for this service?
+                                </h3>
+
+                                <p class="small text-secondary mb-3">
+                                    Additional dates will use the same daycare service
+                                    and number of dogs. You can choose a different
+                                    drop-off time for each day.
+                                </p>
+
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button type="button"
+                                            class="btn btn-primary"
+                                            id="monthlyAddMoreDays">
+                                        Yes, Add More Dates
+                                    </button>
+
+                                    <button type="button"
+                                            class="btn btn-outline-secondary"
+                                            id="monthlySingleDay">
+                                        No, Just This Day
+                                    </button>
+                                </div>
+
+                                <p id="monthlyMoreDaysFeedback"
+                                   class="small text-secondary mt-3 mb-0"
+                                   role="status"
+                                   aria-live="polite"></p>
+
+                            </section>
+
+                            <!-- Monthly Booking - Selected Dates -->
+
+                            <section id="monthlySelectedDatesPanel"
+                                     class="monthly-selected-dates-panel mb-4"
+                                     hidden>
+
+                                <h3 class="h5 fw-bold mb-2">
+                                    Selected Booking Dates
+                                </h3>
+
+                                <p class="small text-secondary mb-3">
+                                    All dates will use the same daycare service and
+                                    number of dogs. Individual drop-off times can
+                                    be adjusted in the next step.
+                                </p>
+
+                                <ul id="monthlySelectedDatesList"
+                                    class="list-group mb-3">
+                                </ul>
+
+                                <button type="button"
+                                        class="btn btn-primary"
+                                        id="monthlyDoneSelectingDates">
+                                    Done Selecting Dates
+                                </button>
+
+                                <p id="monthlySelectedDatesFeedback"
+                                   class="small text-secondary mt-3 mb-0"
+                                   role="status"
+                                   aria-live="polite"></p>
+
+                            </section>
 
                         </div>
                     </section>
@@ -2353,652 +2515,81 @@
     </div>
 </div>
 
-<script th:inline="javascript">
-    (function() {
-        function setActive(btn, isActive) {
-            const variant = btn.getAttribute('data-variant') || 'primary';
-            btn.classList.toggle('active', isActive);
-
-            if (variant === 'secondary') {
-                btn.classList.toggle('btn-outline-secondary', !isActive);
-                btn.classList.toggle('btn-secondary', isActive);
-            } else {
-                btn.classList.toggle('btn-outline-primary', !isActive);
-                btn.classList.toggle('btn-primary', isActive);
-            }
-        }
-
-        function clearActiveButtons() {
-            document.querySelectorAll('.svc-btn.active').forEach(b => {
-                const variant = b.getAttribute('data-variant') || 'primary';
-                b.classList.remove('active');
-
-                if (variant === 'secondary') {
-                    b.classList.add('btn-outline-secondary');
-                    b.classList.remove('btn-secondary');
-                } else {
-                    b.classList.add('btn-outline-primary');
-                    b.classList.remove('btn-primary');
-                }
-            });
-        }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            document.querySelectorAll('.day-tile').forEach(tile => {
-                const svcButtons = tile.querySelectorAll('.svc-btn');
-
-                svcButtons.forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        if (btn.disabled || btn.classList.contains('disabled')) return;
-
-                        clearActiveButtons();
-                        setActive(btn, true);
-                    });
-                });
-            });
-        });
-    })();
-</script>
-
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const flowCard = document.getElementById('bookingFlowCard');
-        const flowDate = document.getElementById('bookingFlowDate');
-        const flowService = document.getElementById('bookingFlowService');
-        const flowEstimate = document.getElementById('bookingFlowEstimate');
-        const flowQuote = document.getElementById('bookingFlowQuote');
-
-        const flowForm = document.getElementById('bookingFlowForm');
-        const flowServiceInput = document.getElementById('bookingFlowServiceInput');
-        const flowDateInput = document.getElementById('bookingFlowDateInput');
-        const flowTime = document.getElementById('bookingFlowTime');
-        const flowDogCount = document.getElementById('bookingFlowDogCount');
-        const flowBoardingNights = document.getElementById('bookingFlowBoardingNights');
-        const flowAdvancePay = document.getElementById('bookingFlowAdvancePay');
-        const flowPrepayMsg = document.getElementById('bookingFlowPrepayMsg');
-        const flowMultiDay = document.getElementById('bookingFlowMultiDay');
-        const flowAdvanceWrap = document.getElementById('bookingFlowAdvanceWrap');
-        const flowMultiWrap = document.getElementById('bookingFlowMultiWrap');
-        const flowSelectedDatesSummary = document.getElementById('bookingFlowSelectedDatesSummary');
-        const multiDayHelper = document.getElementById('multiDayHelper');
-        const closeBtn = document.getElementById('bookingFlowCloseBtn');
-
-        const boardingOnly = document.querySelector('.booking-flow-boarding-only');
-        const daycareOnly = document.querySelector('.booking-flow-daycare-only');
-
-        if (!flowCard || !flowForm || !flowServiceInput || !flowDateInput || !flowTime || !flowDogCount ||
-            !flowBoardingNights || !flowAdvancePay || !flowPrepayMsg || !flowMultiDay ||
-            !flowAdvanceWrap || !flowMultiWrap || !flowSelectedDatesSummary || !multiDayHelper || !closeBtn ||
-            !flowDate || !flowService || !flowEstimate || !flowQuote || !boardingOnly || !daycareOnly) {
-            return;
-        }
-
-        function formatIsoDate(iso) {
-            if (!iso) return '—';
-            const d = new Date(iso + 'T00:00:00');
-            if (Number.isNaN(d.getTime())) return iso;
-            return d.toLocaleDateString('en-US', {
-                weekday: 'short',
-                month: 'short',
-                day: 'numeric'
-            });
-        }
-
-        function updateSelectedDatesSummary() {
-            const selectedInputs = flowForm.querySelectorAll('.selected-dates-inputs input[name="selectedDates"]');
-            const dates = Array.from(selectedInputs).map(i => i.value);
-
-            if (!dates.length) {
-                flowSelectedDatesSummary.textContent = 'Selected dates: —';
-                flowDate.textContent = '—';
-                return;
-            }
-
-            const pretty = dates.map(formatIsoDate).join(' - ');
-            flowSelectedDatesSummary.textContent = 'Selected dates: ' + pretty;
-            flowDate.textContent = pretty;
-        }
-
-        function syncMultiDayGuidance() {
-            const isOn = !!flowMultiDay.checked && !flowMultiDay.disabled;
-
-            document.body.classList.toggle('multiday-guidance-active', isOn);
-            multiDayHelper.classList.toggle('is-visible', isOn);
-
-            setTimeout(() => {
-                flowCard.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'center'
-                });
-            }, 120);
-        }
-
-        function resetFlowCard() {
-            flowCard.classList.remove('is-visible');
-
-            flowDate.textContent = '—';
-            flowService.textContent = '—';
-            flowEstimate.textContent = 'Est. —';
-            flowQuote.textContent = 'Est. —';
-
-            flowServiceInput.value = '';
-            flowDateInput.value = '';
-
-            flowDogCount.value = '1';
-            flowBoardingNights.value = '1';
-
-            flowAdvancePay.checked = false;
-            flowAdvancePay.disabled = false;
-
-            flowMultiDay.checked = false;
-            flowMultiDay.disabled = false;
-
-            flowPrepayMsg.textContent = 'Select a date and time to check advance-pay eligibility.';
-
-            boardingOnly.classList.add('d-none');
-            daycareOnly.classList.remove('d-none');
-
-            const selectedHolder = flowForm.querySelector('.selected-dates-inputs');
-            if (selectedHolder) selectedHolder.innerHTML = '';
-
-            updateSelectedDatesSummary();
-
-            syncMultiDayGuidance();
-
-            /* ---------- Clear tile selection ---------- */
-
-            document.querySelectorAll('.day-tile.is-selected').forEach(tile => {
-                tile.classList.remove('is-selected');
-            });
-
-            document.querySelectorAll('.svc-btn.active').forEach(btn => {
-                const variant = btn.getAttribute('data-variant') || 'primary';
-
-                btn.classList.remove('active');
-
-                if (variant === 'secondary') {
-                    btn.classList.remove('btn-secondary');
-                    btn.classList.add('btn-outline-secondary');
-                } else {
-                    btn.classList.remove('btn-primary');
-                    btn.classList.add('btn-outline-primary');
-                }
-            });
-        }
-
-        closeBtn.addEventListener('click', resetFlowCard);
-
-        document.addEventListener('click', function (e) {
-            const btn = e.target.closest('.svc-btn');
-            if (!btn) return;
-            if (btn.disabled || btn.classList.contains('disabled')) return;
-
-            const tile = btn.closest('.day-tile');
-            const service = btn.getAttribute('data-service') || '';
-            const date = btn.getAttribute('data-date') || tile?.dataset?.date || '';
-
-            flowCard.classList.add('is-visible');
-            flowDate.textContent = formatIsoDate(date);
-            flowService.textContent = service;
-            flowEstimate.textContent = 'Est. —';
-            flowQuote.textContent = 'Est. —';
-
-            flowServiceInput.value = service;
-            flowDateInput.value = date;
-            flowDogCount.value = '1';
-            flowBoardingNights.value = '1';
-            flowAdvancePay.checked = false;
-            flowAdvancePay.disabled = true;
-            flowMultiDay.checked = false;
-            flowMultiDay.disabled = false;
-            flowPrepayMsg.textContent = 'Checking advance-pay eligibility...';
-
-            syncMultiDayGuidance();
-
-            const svcLower = service.toLowerCase();
-            const isBoarding = svcLower.includes('boarding');
-            const isDaycare = svcLower.includes('daycare');
-            const isAfterHours = svcLower.includes('after hours');
-
-            boardingOnly.classList.toggle('d-none', !isBoarding);
-            daycareOnly.classList.toggle('d-none', !isDaycare || isAfterHours);
-
-            const selectedHolder = flowForm.querySelector('.selected-dates-inputs');
-            if (selectedHolder) {
-                selectedHolder.innerHTML = '';
-                const hidden = document.createElement('input');
-                hidden.type = 'hidden';
-                hidden.name = 'selectedDates';
-                hidden.value = date;
-                selectedHolder.appendChild(hidden);
-            }
-
-            updateSelectedDatesSummary();
-
-            window.setTimeout(async () => {
-                if (window.bookingFlowRefs && typeof window.bookingFlowRefs.updateSelectedDatesSummary === 'function') {
-                    try {
-                        if (window.bookingFlowRefs.flowTime && window.bookingFlowRefs.flowDateInput.value) {
-                            const event = new Event('change', { bubbles: true });
-                            window.bookingFlowRefs.flowTime.dispatchEvent(event);
-                        }
-                    } catch (_) {}
-                }
-            }, 0);
-
-            try {
-                flowCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            } catch {}
-        });
-
-        flowMultiDay.addEventListener('change', syncMultiDayGuidance);
-        syncMultiDayGuidance();
-
-        window.bookingFlowRefs = {
-            flowCard,
-            flowDate,
-            flowService,
-            flowEstimate,
-            flowQuote,
-            flowForm,
-            flowServiceInput,
-            flowDateInput,
-            flowTime,
-            flowDogCount,
-            flowBoardingNights,
-            flowAdvancePay,
-            flowPrepayMsg,
-            flowMultiDay,
-            flowAdvanceWrap,
-            flowMultiWrap,
-            flowSelectedDatesSummary,
-            multiDayHelper,
-            boardingOnly,
-            daycareOnly,
-            updateSelectedDatesSummary,
-            resetFlowCard
-        };
-    });
-</script>
-
-<script>
-    (() => {
-        const QUOTE_URL = "/booking/quote";
-
-        let activeTile = null;
-        let activeServiceType = null;
-        let selectedDates = new Set();
-
-        const qs  = (root, sel) => root.querySelector(sel);
-        const qsa = (root, sel) => Array.from(root.querySelectorAll(sel));
-
-        function isAfterHoursService(serviceType) {
-            return (serviceType || "").toLowerCase().includes("after hours");
-        }
-
-        function isBoardingService(serviceType) {
-            return (serviceType || "").toLowerCase().includes("boarding");
-        }
-
-        function isDaycareService(serviceType) {
-            return (serviceType || "").toLowerCase().includes("daycare");
-        }
-
-        function fmtMoneyUSD(amountStr){
-            const n = Number(amountStr);
-            if (Number.isNaN(n)) return amountStr;
-            return new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n);
-        }
-
-        function getFlowRefs() {
-            return window.bookingFlowRefs || null;
-        }
-
-        function setEstimate(text) {
-            const refs = getFlowRefs();
-            if (!refs) return;
-            refs.flowEstimate.textContent = text;
-            refs.flowQuote.textContent = text;
-        }
-
-        function clearAllTileSelections() {
-            qsa(document, ".day-tile").forEach(t => t.classList.remove("is-selected"));
-        }
-
-        function setTileSelected(tile, on) {
-            tile.classList.toggle("is-selected", !!on);
-        }
-
-        function syncSelectedInputs() {
-            const refs = getFlowRefs();
-            if (!refs) return;
-
-            const holder = qs(refs.flowForm, ".selected-dates-inputs");
-            if (!holder) return;
-            holder.innerHTML = "";
-
-            Array.from(selectedDates).sort().forEach(ds => {
-                const i = document.createElement("input");
-                i.type = "hidden";
-                i.name = "selectedDates";
-                i.value = ds;
-                holder.appendChild(i);
-            });
-
-            refs.updateSelectedDatesSummary();
-        }
-
-        function getFormValues() {
-            const refs = getFlowRefs();
-            if (!refs) return null;
-
-            const dogCount = refs.flowDogCount?.value || "1";
-            const time = refs.flowTime?.value || "";
-            const wantsAdvancePay = !!refs.flowAdvancePay?.checked;
-            const multiDay = !!refs.flowMultiDay?.checked;
-            const boardingNights = refs.flowBoardingNights?.value || "1";
-            const date = refs.flowDateInput?.value || "";
-
-            return { dogCount, time, wantsAdvancePay, multiDay, boardingNights, date };
-        }
-
-        async function fetchQuote({ serviceType, date, time, wantsAdvancePay, dogCount, boardingNights, multiDay }) {
-            const params = new URLSearchParams();
-            params.set("serviceType", serviceType);
-            params.set("date", date);
-            if (time) params.set("time", time);
-            params.set("wantsAdvancePay", wantsAdvancePay ? "true" : "false");
-            params.set("dogCount", String(dogCount || 1));
-            params.set("boardingNights", String(boardingNights || 1));
-
-            if (multiDay && isDaycareService(serviceType) && !isAfterHoursService(serviceType) && !isBoardingService(serviceType)) {
-                params.set("multiDay", "true");
-                Array.from(selectedDates).forEach(d => params.append("selectedDates", d));
-            } else {
-                params.set("multiDay", "false");
-            }
-
-            const res = await fetch(`${QUOTE_URL}?${params.toString()}`, {
-                headers: { "Accept": "application/json" }
-            });
-            if (!res.ok) throw new Error("Quote failed: " + res.status);
-            return await res.json();
-        }
-
-        async function refreshQuote() {
-            const refs = getFlowRefs();
-            if (!refs || !activeServiceType) return;
-
-            const values = getFormValues();
-            if (!values || !values.date) return;
-
-            setEstimate("Est. calculating…");
-
-            try {
-                const data = await fetchQuote({
-                    serviceType: activeServiceType,
-                    date: values.date,
-                    time: values.time,
-                    wantsAdvancePay: values.wantsAdvancePay,
-                    dogCount: values.dogCount,
-                    boardingNights: values.boardingNights,
-                    multiDay: values.multiDay
-                });
-
-                const money = fmtMoneyUSD(data.amount);
-                setEstimate(`Est. ${money}`);
-                refs.flowQuote.title = data.note || "";
-            } catch (e) {
-                console.error(e);
-                setEstimate("Est. —");
-            }
-        }
-
-        function forceMultiDayOffIfNotAllowed(serviceType) {
-            const refs = getFlowRefs();
-            if (!refs) return;
-
-            const allowed = isDaycareService(serviceType) && !isAfterHoursService(serviceType) && !isBoardingService(serviceType);
-
-            if (!allowed) {
-                refs.flowMultiDay.checked = false;
-                refs.flowMultiDay.disabled = true;
-            } else {
-                refs.flowMultiDay.disabled = false;
-            }
-
-            if (typeof refs.updateSelectedDatesSummary === "function") {
-                refs.updateSelectedDatesSummary();
-            }
-
-            if (refs.multiDayHelper) {
-                const isOn = !!refs.flowMultiDay.checked && !refs.flowMultiDay.disabled;
-                document.body.classList.toggle('multiday-guidance-active', isOn);
-                refs.multiDayHelper.classList.toggle('is-visible', isOn);
-            }
-        }
-
-        async function refreshSharedPrepay() {
-            const refs = getFlowRefs();
-            if (!refs || !activeServiceType) return;
-
-            const serviceType = activeServiceType;
-            const dateStr = refs.flowDateInput.value;
-            const timeStr = refs.flowTime.value;
-
-            const svcLower = (serviceType || '').toLowerCase();
-            const isDaycare = svcLower.includes('daycare');
-            const isAfterHours = svcLower.includes('after hours');
-            const isBoarding = svcLower.includes('boarding');
-            const isStandardDaycare = isDaycare && !isAfterHours && !isBoarding;
-
-            refs.boardingOnly.classList.toggle('d-none', !isBoarding);
-            refs.daycareOnly.classList.toggle('d-none', !isDaycare || isAfterHours);
-
-            if (!isBoarding) {
-                refs.flowBoardingNights.value = "1";
-            }
-
-            const wasChecked = refs.flowAdvancePay.checked;
-
-            refs.flowAdvancePay.disabled = true;
-            refs.flowPrepayMsg.textContent = '';
-
-            if (!isStandardDaycare) {
-                refs.flowAdvancePay.checked = false;
-                return;
-            }
-
-            if (!dateStr || !timeStr) {
-                refs.flowAdvancePay.checked = false;
-                refs.flowPrepayMsg.textContent = 'Select a date and time to check advance-pay eligibility.';
-                return;
-            }
-
-            try {
-                const res = await fetch(`/booking/week-paid?date=${encodeURIComponent(dateStr)}`, {
-                    headers: { 'Accept': 'application/json' }
-                });
-
-                if (!res.ok) {
-                    throw new Error(`week-paid failed: ${res.status}`);
-                }
-
-                const data = await res.json();
-
-                const weekPaid = !!data.weekPaid;
-                const eligible = !!data.advanceEligible;
-
-                // The backend determines eligibility using the
-                // business time zone and the 2 AM cutoff.
-                refs.flowAdvancePay.disabled = !eligible;
-                refs.flowAdvancePay.checked = eligible ? wasChecked : false;
-
-                refs.flowPrepayMsg.textContent = weekPaid
-                    ? 'This week is already paid. Additional daycare bookings are regular rate.'
-                    : (eligible
-                        ? 'Eligible for advance-pay pricing.'
-                        : 'Advance-pay pricing closes at 2:00 AM Pacific on the service date.');
-            } catch (err) {
-                console.error('refreshSharedPrepay failed:', err);
-                refs.flowAdvancePay.disabled = true;
-                refs.flowAdvancePay.checked = false;
-                refs.flowPrepayMsg.textContent = 'Advance-pay eligibility could not be verified. Please try another selection.';
-            }
-        }
-
-        document.addEventListener("click", async (e) => {
-            const btn = e.target.closest(".svc-btn");
-            if (!btn) return;
-
-            const tile = btn.closest(".day-tile");
-            if (!tile) return;
-
-            activeTile = tile;
-            activeServiceType = btn.getAttribute("data-service") || "";
-
-            selectedDates.clear();
-            clearAllTileSelections();
-
-            if (tile.dataset.date) {
-                selectedDates.add(tile.dataset.date);
-                setTileSelected(tile, true);
-            }
-
-            syncSelectedInputs();
-            forceMultiDayOffIfNotAllowed(activeServiceType);
-            await refreshSharedPrepay();
-            await refreshQuote();
-        });
-
-        document.addEventListener("change", async (e) => {
-            const refs = getFlowRefs();
-            if (!refs) return;
-
-            if (e.target === refs.flowMultiDay) {
-                selectedDates.clear();
-                clearAllTileSelections();
-
-                if (activeTile?.dataset?.date) {
-                    selectedDates.add(activeTile.dataset.date);
-                    setTileSelected(activeTile, true);
-                }
-
-                syncSelectedInputs();
-                await refreshQuote();
-            }
-        });
-
-        document.addEventListener("click", async (e) => {
-            const refs = getFlowRefs();
-            if (!refs) return;
-
-            const tile = e.target.closest(".day-tile");
-            if (!tile) return;
-            if (!activeServiceType) return;
-
-            if (!refs.flowMultiDay.checked) return;
-
-            if (!isDaycareService(activeServiceType) || isAfterHoursService(activeServiceType) || isBoardingService(activeServiceType)) return;
-
-            if (e.target.closest(".svc-btn")) return;
-
-            const d = tile.dataset.date;
-            if (!d) return;
-
-            if (selectedDates.has(d)) {
-                if (selectedDates.size === 1) return;
-                selectedDates.delete(d);
-                setTileSelected(tile, false);
-            } else {
-                selectedDates.add(d);
-                setTileSelected(tile, true);
-            }
-
-            syncSelectedInputs();
-            await refreshQuote();
-        });
-
-        document.addEventListener("change", async (e) => {
-            const refs = getFlowRefs();
-            if (!refs) return;
-
-            const watched =
-                e.target === refs.flowTime ||
-                e.target === refs.flowDogCount ||
-                e.target === refs.flowAdvancePay ||
-                e.target === refs.flowBoardingNights;
-
-            if (!watched) return;
-
-            if (e.target === refs.flowTime) {
-                await refreshSharedPrepay();
-            }
-
-            await refreshQuote();
-        });
-
-        document.addEventListener("click", (e) => {
-            const refs = getFlowRefs();
-            if (!refs) return;
-
-            if (e.target === document.getElementById('bookingFlowCloseBtn')) {
-                activeTile = null;
-                activeServiceType = null;
-                selectedDates.clear();
-                clearAllTileSelections();
-                setEstimate("Est. —");
-                document.body.classList.remove('multiday-guidance-active');
-            }
-        });
-    })();
-</script>
-
-<script>
-    (function () {
-        const SELECTOR = '.alert.alert-static';
-        function isActuallyHidden(el) {
-            const cs = window.getComputedStyle(el);
-            return el.hasAttribute('hidden') ||
-                el.getAttribute('aria-hidden') === 'true' ||
-                cs.display === 'none' ||
-                cs.visibility === 'hidden' ||
-                parseFloat(cs.opacity || '1') < 0.99;
-        }
-        function KEEP_VISIBLE(banner) {
-            if (!isActuallyHidden(banner)) return;
-            banner.classList.add('alert-static');
-            banner.removeAttribute('hidden');
-            banner.removeAttribute('aria-hidden');
-            banner.style.removeProperty('display');
-            banner.style.visibility = 'visible';
-            banner.style.opacity = '1';
-            banner.style.removeProperty('animation');
-            banner.style.removeProperty('transition');
-            banner.dataset.pinned = '1';
-        }
-        document.querySelectorAll(SELECTOR).forEach(KEEP_VISIBLE);
-        const observer = new MutationObserver((mutations, obs) => {
-            const banners = document.querySelectorAll(SELECTOR);
-            let needsFix = false;
-            banners.forEach(b => {
-                if (b.dataset.pinned === '1') return;
-                if (isActuallyHidden(b)) needsFix = true;
-            });
-            if (!needsFix) return;
-            obs.disconnect();
-            banners.forEach(b => { if (b.dataset.pinned !== '1') KEEP_VISIBLE(b); });
-            obs.observe(document.documentElement, {
-                attributes: true, childList: true, subtree: true,
-                attributeFilter: ['hidden','aria-hidden','class','style']
-            });
-        });
-        observer.observe(document.documentElement, {
-            attributes: true, childList: true, subtree: true,
-            attributeFilter: ['hidden','aria-hidden','class','style']
-        });
-    })();
-</script>
+<!-- Guided monthly booking modal -->
+<div class="modal fade" id="monthlyBookingModal" tabindex="-1"
+     aria-labelledby="monthlyBookingModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h2 class="modal-title h5 mb-1" id="monthlyBookingModalTitle">Choose a Service</h2>
+                    <p class="small text-secondary mb-0" id="monthlyWizardProgress">Step 1 of 3</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Close booking wizard"></button>
+            </div>
+            <div class="modal-body" id="monthlyBookingModalBody"></div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-outline-secondary"
+                        id="monthlyWizardPrevious" disabled>Previous</button>
+                <button type="button" class="btn btn-primary"
+                        id="monthlyWizardNext" disabled>Next</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- New wizard pages. Moved into the existing modal by the monthly wizard script. -->
+<section id="monthlyTimesPanel" hidden>
+    <p class="small text-secondary">Each date starts with the time selected in Booking Details. You can change each one individually.</p>
+    <div id="monthlyTimesList" class="d-grid gap-3"></div>
+</section>
+<section id="monthlyBoardingPanel" hidden>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label fw-semibold" for="monthlyBoardingCheckout">Checkout date</label>
+            <input class="form-control" id="monthlyBoardingCheckout" type="date" required>
+            <div class="form-text">Select a checkout date after check-in (up to 30 nights).</div>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label fw-semibold" for="monthlyBoardingDogs">Number of dogs</label>
+            <select id="monthlyBoardingDogs" class="form-select">
+                <option value="1">1 dog</option><option value="2">2 dogs</option><option value="3">3 dogs</option>
+                <option value="4">4 dogs</option><option value="5">5 dogs</option>
+            </select>
+        </div>
+        <div class="col-12">
+            <label class="form-label fw-semibold" for="monthlyBoardingTime">Drop-off time</label>
+            <select id="monthlyBoardingTime" class="form-select">
+                <option th:each="t : ${dropoffTimes}" th:value="${t}" th:text="${t}">06:00</option>
+            </select>
+        </div>
+    </div>
+    <p id="monthlyBoardingFeedback" class="small mt-3 text-secondary" role="status"></p>
+</section>
+<section id="monthlyReviewPanel" hidden>
+    <div id="monthlyReviewSummary" class="mb-3"></div>
+    <div class="border rounded-3 p-3 bg-light">
+        <div class="d-flex justify-content-between align-items-center gap-3">
+            <strong>Estimated service price</strong>
+            <strong id="monthlyReviewPrice">Calculating…</strong>
+        </div>
+        <p id="monthlyReviewNote" class="form-text mb-0 mt-2" role="status"></p>
+    </div>
+    <p class="small text-secondary mt-3 mb-0">Review all details before selecting Confirm Booking. Booking availability is checked again when you submit.</p>
+</section>
+<form id="monthlyWizardBookingForm" method="post" th:action="@{/booking}" hidden>
+    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+    <input name="serviceType" type="hidden">
+    <input name="date" type="hidden">
+    <input name="time" type="hidden">
+    <input name="dogCount" type="hidden">
+    <input name="boardingNights" type="hidden">
+    <input name="wantsAdvancePay" type="hidden">
+    <input name="multiDay" type="hidden">
+    <div id="monthlyWizardDatesInputs"></div>
+</form>
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
@@ -3024,178 +2615,8 @@
     });
 </script>
 
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-
-        const bookingForm = document.getElementById('bookingFlowForm');
-        if (!bookingForm) return;
-
-        bookingForm.addEventListener('submit', function (e) {
-
-            const service = document.getElementById('bookingFlowServiceInput')?.value || 'this service';
-            const date = document.getElementById('bookingFlowDateInput')?.value || '';
-
-            const selectedDates = bookingForm.querySelectorAll('input[name="selectedDates"]');
-            const multiCount = selectedDates.length;
-
-            let message;
-
-            if (multiCount > 1) {
-                message = `Book ${multiCount} days of ${service}?`;
-            } else {
-                message = `Confirm booking for ${service} on ${date}?`;
-            }
-
-            if (!window.confirm(message)) {
-                e.preventDefault();
-            }
-
-        });
-
-    });
-</script>
-
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const titleEl = document.getElementById('pageTitle');
-        const descEl = document.getElementById('pageDescription');
-
-        const kpi1Label = document.getElementById('kpi1Label');
-        const kpi1Value = document.getElementById('kpi1Value');
-        const kpi2Label = document.getElementById('kpi2Label');
-        const kpi2Value = document.getElementById('kpi2Value');
-        const kpi3Label = document.getElementById('kpi3Label');
-        const kpi3Value = document.getElementById('kpi3Value');
-
-        if (!titleEl || !descEl || !kpi1Label || !kpi1Value || !kpi2Label || !kpi2Value || !kpi3Label || !kpi3Value) return;
-
-        const tabContent = {
-            '#pane-booking': {
-                title: 'Book a Service',
-                description: 'Manage daycare and boarding bookings here.',
-                kpis: [
-                    {
-                        label: 'Advance Pay',
-                        value: 'Select "Pay in advance" to unlock discounted pricing. (Payments will be made in person or over the phone)'
-                    },
-                    {
-                        label: 'Weekly Planning',
-                        value: 'Book multiple days a week to maximize savings.'
-                    },
-                    {
-                        label: 'Cancellations',
-                        value: 'Cancel at any time. Boarding cancellations must be made 72 hours in advance.'
-                    }
-                ]
-            },
-            '#pane-setforget': {
-                title: 'Set it & Forget it!',
-                description: 'Create a recurring weekly daycare plan so future bookings can be generated automatically for you.',
-                kpis: [
-                    {
-                        label: 'Recurring Schedule',
-                        value: 'Choose the daycare service you want each day. The selected service will be the rendered service each week.'
-                    },
-                    {
-                        label: 'Plan Duration',
-                        value: 'Plans run for the selected duration, and indefinite plans renew yearly. Cancel or adjust at any time.'
-                    },
-                    {
-                        label: 'Weekly Billing',
-                        value: 'Generated services are still charged weekly under the normal pricing rules.'
-                    }
-                ]
-            },
-            '#pane-your': {
-                title: 'Your Bookings',
-                description: 'Review upcoming bookings, view pricing details, and cancel eligible services here.',
-                kpis: [
-                    {
-                        label: 'Upcoming Services',
-                        value: 'See your upcoming daycare, evening, after-hours, and boarding reservations.'
-                    },
-                    {
-                        label: 'Locked Pricing',
-                        value: 'Approved bookings show quoted price. Canceled bookings will not be charged. Payment is taken weekly.'
-                    },
-                    {
-                        label: 'Cancellation',
-                        value: 'Cancel at any time. Cancellations made after payment will be counted toward future bookings.'
-                    }
-                ]
-            },
-            '#pane-uploads': {
-                title: 'Upload Files',
-                description: 'Store vaccine records and other required documents.',
-                kpis: [
-                    {
-                        label: 'Accepted Files',
-                        value: 'Upload PDF, JPG, and PNG files directly from your customer dashboard.'
-                    },
-                    {
-                        label: 'File Labels',
-                        value: 'Add a file name and expiration date to keep records easier to track.'
-                    },
-                    {
-                        label: 'Easy Access',
-                        value: 'Previously uploaded files remain available for download anytime.'
-                    }
-                ]
-            }
-        };
-
-        function setDashboardContent(targetPane) {
-            const content = tabContent[targetPane] || tabContent['#pane-booking'];
-
-            titleEl.textContent = content.title;
-            descEl.textContent = content.description;
-
-            kpi1Label.textContent = content.kpis[0].label;
-            kpi1Value.textContent = content.kpis[0].value;
-            kpi2Label.textContent = content.kpis[1].label;
-            kpi2Value.textContent = content.kpis[1].value;
-            kpi3Label.textContent = content.kpis[2].label;
-            kpi3Value.textContent = content.kpis[2].value;
-
-            document.title = content.title + ' | Dog Plaza';
-        }
-
-        const tabsEl = document.getElementById('custTabs');
-        if (tabsEl) {
-            tabsEl.addEventListener('shown.bs.tab', function (ev) {
-                const target = ev.target?.getAttribute('data-bs-target');
-                if (target) setDashboardContent(target);
-            });
-        }
-
-        const initialHash = window.location.hash || '#pane-booking';
-        setDashboardContent(initialHash);
-
-        window.addEventListener('hashchange', function () {
-            setDashboardContent(window.location.hash || '#pane-booking');
-        });
-    });
-</script>
-
-<script>
-    document.addEventListener('DOMContentLoaded', function(){
-        var el = document.getElementById('ratesCollapse');
-        if (!el) return;
-        var collapse = window.bootstrap ? window.bootstrap.Collapse.getOrCreateInstance(el) : null;
-        if (!collapse) return;
-    });
-</script>
-
 <script th:src="@{/js/custom.js?v=20251103}"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
-<script>
-    setupPersistentCollapse({
-        collapseId: 'ratesCollapse',
-        buttonId: 'ratesToggleBtn',
-        storageKey: 'bookingRatesCollapsed'
-    });
-</script>
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
@@ -3222,5 +2643,279 @@
     });
 </script>
 
+<script>
+    // Monthly guided wizard. Kept inline for this iteration; legacy two-week scripts above remain unchanged.
+    document.addEventListener('DOMContentLoaded', function () {
+        const calendar = document.querySelector('.monthly-calendar');
+        const modalEl = document.getElementById('monthlyBookingModal');
+        const modalBody = document.getElementById('monthlyBookingModalBody');
+        const title = document.getElementById('monthlyBookingModalTitle');
+        const progress = document.getElementById('monthlyWizardProgress');
+        const previous = document.getElementById('monthlyWizardPrevious');
+        const next = document.getElementById('monthlyWizardNext');
+        const servicePanel = document.getElementById('monthlyServicePanel');
+        const detailsPanel = document.getElementById('monthlyDetailsPanel');
+        const morePanel = document.getElementById('monthlyMoreDaysPanel');
+        const selectedPanel = document.getElementById('monthlySelectedDatesPanel');
+        const selectedList = document.getElementById('monthlySelectedDatesList');
+        const timesPanel = document.getElementById('monthlyTimesPanel');
+        const timesList = document.getElementById('monthlyTimesList');
+        const boardingPanel = document.getElementById('monthlyBoardingPanel');
+        const reviewPanel = document.getElementById('monthlyReviewPanel');
+        const reviewSummary = document.getElementById('monthlyReviewSummary');
+        const reviewPrice = document.getElementById('monthlyReviewPrice');
+        const reviewNote = document.getElementById('monthlyReviewNote');
+        const bookingForm = document.getElementById('monthlyWizardBookingForm');
+        const selectionDone = document.getElementById('monthlyDoneSelectingDates');
+        const dropoff = document.getElementById('monthlyDropoffTime');
+        const dogCount = document.getElementById('monthlyDogCount');
+        const prepay = document.getElementById('monthlyWantsAdvancePay');
+        const prepayContainer = document.getElementById('monthlyPrepayContainer');
+        const checkout = document.getElementById('monthlyBoardingCheckout');
+        const boardingTime = document.getElementById('monthlyBoardingTime');
+        const boardingDogs = document.getElementById('monthlyBoardingDogs');
+        const boardingFeedback = document.getElementById('monthlyBoardingFeedback');
+        if (!calendar || !modalEl || !window.bootstrap || !bookingForm) return;
+
+        // Move existing monthly UI rather than duplicate it.
+        modalBody.append(servicePanel, detailsPanel, morePanel, timesPanel, boardingPanel, reviewPanel);
+        [servicePanel, detailsPanel, morePanel].forEach(el => el.classList.remove('mb-4'));
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        const state = {step:'service', first:null, service:null, dates:new Set(), times:new Map(),
+            more:null, adding:false, closingForSelection:false, quoteOkay:false, quoteSeq:0};
+        const isBoarding = () => state.service === 'Boarding';
+        const isStandard = () => state.service === 'Daycare (6 AM - 3 PM)' || state.service === 'Daycare (6 AM - 8 PM)';
+        const sortedDates = () => [...state.dates].sort();
+        const fmt = iso => {
+            const [y,m,d] = iso.split('-').map(Number);
+            return new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+        };
+        const midnight = iso => new Date(iso+'T00:00:00');
+        const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        const timesOptions = [...dropoff.options].map(o => ({value:o.value,label:o.textContent}));
+        function nights() {
+            if (!state.first || !checkout.value) return 0;
+            return Math.round((midnight(checkout.value)-midnight(state.first))/86400000);
+        }
+        function updateCalendar() {
+            calendar.querySelectorAll('.monthly-day').forEach(day => {
+                const iso=day.dataset.date;
+                day.classList.toggle('is-selected', iso===state.first);
+                day.classList.toggle('is-additional-date', state.dates.has(iso) && iso!==state.first);
+                if (day.hasAttribute('aria-pressed')) day.setAttribute('aria-pressed', String(state.dates.has(iso)));
+            });
+        }
+        function renderSelected() {
+            selectedList.replaceChildren();
+            sortedDates().forEach(date => {
+                const item=document.createElement('li');
+                item.className='list-group-item d-flex justify-content-between align-items-center';
+                item.textContent=fmt(date);
+                if (date===state.first) {
+                    const tag=document.createElement('span');tag.className='badge text-bg-secondary';tag.textContent='First day';item.append(tag);
+                }
+                selectedList.append(item);
+            });
+            document.getElementById('monthlySelectedDatesFeedback').textContent = `${state.dates.size} day(s) selected`;
+        }
+        function renderTimes() {
+            timesList.replaceChildren();
+            sortedDates().forEach(date => {
+                if (!state.times.has(date)) state.times.set(date,dropoff.value);
+                const wrapper=document.createElement('div');wrapper.className='row g-2 align-items-center';
+                const label=document.createElement('label');label.className='col-sm-6 fw-semibold';label.textContent=fmt(date);
+                const select=document.createElement('select');select.className='form-select';
+                select.setAttribute('aria-label','Drop-off time for '+fmt(date));
+                timesOptions.forEach(t => {const o=document.createElement('option');o.value=t.value;o.textContent=t.label;select.append(o);});
+                select.value=state.times.get(date);
+                select.addEventListener('change',()=>state.times.set(date,select.value));
+                const col=document.createElement('div');col.className='col-sm-6';col.append(select);
+                wrapper.append(label,col);timesList.append(wrapper);
+            });
+        }
+        function showStep(step) {
+            state.step=step;
+            const steps={service:servicePanel,details:detailsPanel,more:morePanel,times:timesPanel,boarding:boardingPanel,review:reviewPanel};
+            Object.entries(steps).forEach(([k,el])=>el.hidden=k!==step);
+            const labels={service:'Choose a Service',details:'Booking Details',more:'Book More Days?',times:'Drop-off Times',boarding:'Boarding Details',review:'Review & Confirm'};
+            title.textContent=labels[step];
+            progress.textContent=step==='service'?'Step 1 of 3':step==='details'||step==='boarding'?'Step 2 of 3':step==='more'?'Step 3 of 3':'Final review';
+            previous.disabled=step==='service';
+            next.hidden=step==='more'; // Yes / No navigate automatically
+            next.textContent=step==='review'?'Confirm Booking':step==='times'||step==='boarding'?'Review Booking':'Next';
+            next.disabled=step==='service'&&!state.service || step==='review'&&!state.quoteOkay || step==='boarding'&&(nights()<1||nights()>30);
+            if(step==='times')renderTimes();
+            if(step==='review')renderReview();
+        }
+        function begin(date) {
+            state.first=date;state.service=null;state.dates=new Set([date]);state.times=new Map();
+            state.more=null;state.adding=false;state.quoteOkay=false;
+            calendar.dataset.multiSelect='false';
+            selectedPanel.hidden=true;
+            servicePanel.querySelectorAll('.monthly-service-option').forEach(b=>{b.classList.remove('is-selected');b.setAttribute('aria-pressed','false');});
+            document.getElementById('monthlySelectedDate').textContent=fmt(date);
+            document.getElementById('monthlyServiceFeedback').textContent='';
+            document.getElementById('monthlyMoreDaysFeedback').textContent='';
+            prepay.checked=false;dogCount.value='1';dropoff.selectedIndex=0;
+            checkout.value='';boardingDogs.value='1';boardingTime.selectedIndex=0;
+            updateCalendar();showStep('service');modal.show();
+        }
+        function finishSelection() {
+            state.adding=false;calendar.dataset.multiSelect='false';selectedPanel.hidden=true;
+            updateCalendar();showStep('times');modal.show();
+        }
+        function chooseDate(day) {
+            if (!day || day.classList.contains('past-date')||day.classList.contains('outside-month'))return;
+            const date=day.dataset.date;
+            if(state.adding){
+                if(date!==state.first){
+                    if(state.dates.has(date)){state.dates.delete(date);state.times.delete(date);}
+                    else state.dates.add(date);
+                }
+                updateCalendar();renderSelected();return;
+            }
+            begin(date);
+        }
+        calendar.addEventListener('click',e=>chooseDate(e.target.closest('.monthly-day')));
+        calendar.addEventListener('keydown',e=>{
+            if(e.key!=='Enter'&&e.key!==' ')return;
+            const day=e.target.closest('.monthly-day');if(!day||day.getAttribute('role')!=='button')return;
+            e.preventDefault();chooseDate(day);
+        });
+        servicePanel.querySelectorAll('.monthly-service-option').forEach(btn=>{
+            btn.addEventListener('click',()=>{
+                state.service=btn.dataset.service;
+                servicePanel.querySelectorAll('.monthly-service-option').forEach(b=>{
+                    b.classList.toggle('is-selected',b===btn);b.setAttribute('aria-pressed',String(b===btn));
+                });
+                document.getElementById('monthlyServiceFeedback').textContent='Selected: '+state.service;
+                next.disabled=false;
+            });
+        });
+        document.getElementById('monthlyServiceClose').addEventListener('click',()=>modal.hide());
+        function setDetails() {
+            document.getElementById('monthlyDetailsService').textContent=state.service;
+            document.getElementById('monthlyDetailsDate').textContent=fmt(state.first);
+            prepayContainer.hidden=!isStandard();prepay.disabled=!isStandard();
+            if(!isStandard())prepay.checked=false;
+        }
+        async function verifyPrepay() {
+            if(!isStandard())return;
+            try {
+                prepay.disabled=true;
+                document.getElementById('monthlyPrepayMessage').textContent='Checking advance-pay eligibility…';
+                const r=await fetch('/booking/week-paid?date='+encodeURIComponent(state.first),{headers:{Accept:'application/json'}});
+                if(!r.ok)throw Error('Unable to check prepay eligibility');
+                const data=await r.json();
+                prepay.disabled=false; // The server checks eligibility separately for each selected date/week.
+                document.getElementById('monthlyPrepayMessage').textContent=data.weekPaid?'This date is in an already-paid week. Other selected weeks may still qualify for advance-pay pricing.':data.advanceEligible?'Advance-pay discounts are applied only to eligible dates.':'This date is not advance-pay eligible; other selected dates may qualify.';
+            }catch(e){prepay.checked=false;prepay.disabled=true;document.getElementById('monthlyPrepayMessage').textContent='Advance-pay eligibility could not be checked.';}
+        }
+        function beginAdding() {
+            state.more='yes';state.adding=true;calendar.dataset.multiSelect='true';
+            state.closingForSelection=true;selectedPanel.hidden=false;
+            calendar.insertAdjacentElement('afterend',selectedPanel);renderSelected();
+            modal.hide();
+            calendar.scrollIntoView({behavior:'smooth',block:'start'});
+        }
+        document.getElementById('monthlyAddMoreDays').addEventListener('click',beginAdding);
+        document.getElementById('monthlySingleDay').addEventListener('click',()=>{
+            state.more='no';state.dates=new Set([state.first]);state.times=new Map().set(state.first, dropoff.value);updateCalendar();showStep('review');
+        });
+        selectionDone.addEventListener('click',()=>{if(state.adding)finishSelection();});
+        checkout.addEventListener('change',()=>{
+            const count=nights();boardingFeedback.textContent=count>30?'A boarding stay may not exceed 30 nights.':count<=0?'Checkout must be after check-in.':`${count} night(s)`;
+            next.disabled=count<1||count>30;
+        });
+        function populateForm() {
+            const val=(name,value)=>bookingForm.elements.namedItem(name).value=String(value);
+            val('serviceType',state.service);val('date',state.first);
+            val('time',isBoarding()?boardingTime.value:(state.times.get(state.first)||dropoff.value));
+            val('dogCount',isBoarding()?boardingDogs.value:dogCount.value);
+            val('boardingNights',isBoarding()?nights():1);
+            val('wantsAdvancePay',!isBoarding()&&isStandard()&&prepay.checked);
+            val('multiDay',!isBoarding()&&state.dates.size>1);
+            const holder=document.getElementById('monthlyWizardDatesInputs');holder.replaceChildren();
+            if(!isBoarding())sortedDates().forEach(date=>{
+                for(const [name,value] of [
+                    ['selectedDates',date],
+                    ['selectedTimes',state.times.get(date)||dropoff.value]
+                ]){
+                    const input=document.createElement('input');input.type='hidden';input.name=name;input.value=value;holder.append(input);
+                }
+            });
+        }
+        async function renderReview() {
+            state.quoteOkay=false;next.disabled=true;reviewPrice.textContent='Calculating…';reviewNote.textContent='';
+            reviewSummary.replaceChildren();
+            const service=document.createElement('p');service.className='fw-semibold';service.textContent=state.service+' · '+(isBoarding()?boardingDogs.value:dogCount.value)+' dog(s)';reviewSummary.append(service);
+            const dates=isBoarding()?[`${fmt(state.first)} → ${checkout.value} (${nights()} nights)`]:sortedDates().map(d=>`${fmt(d)} — ${state.times.get(d)||dropoff.value}`);
+            const ul=document.createElement('ul');ul.className='list-group';
+            dates.forEach(line=>{const li=document.createElement('li');li.className='list-group-item';li.textContent=line;ul.append(li);});reviewSummary.append(ul);
+            populateForm();
+            const seq=++state.quoteSeq;
+            const params=new URLSearchParams({serviceType:state.service,date:state.first,time:isBoarding()?boardingTime.value:dropoff.value,
+                dogCount:isBoarding()?boardingDogs.value:dogCount.value,boardingNights:String(isBoarding()?nights():1),
+                wantsAdvancePay:String(isStandard()&&prepay.checked),multiDay:String(!isBoarding()&&state.dates.size>1)});
+            if(!isBoarding())sortedDates().forEach(d=>params.append('selectedDates',d));
+            try {
+                const response=await fetch('/booking/quote?'+params,{headers:{Accept:'application/json'}});
+                if(!response.ok)throw Error('Quote unavailable');
+                const data=await response.json();if(seq!==state.quoteSeq||state.step!=='review')return;
+                if(!Number.isFinite(Number(data.amount)))throw Error('Invalid quote');
+                reviewPrice.textContent=Number(data.amount).toLocaleString('en-US',{style:'currency',currency:'USD'});
+                reviewNote.textContent=(data.note||'')+(isBoarding()?' Service-only estimate; billing totals may differ.':'');
+                // Business-rule note may indicate a service is prohibited.
+                const invalid=/cannot be booked|unavailable on pickup|invalid selected|no dates selected|unknown service/i.test(data.note||'');
+                state.quoteOkay=!invalid;next.disabled=invalid;
+                if(invalid)reviewNote.textContent='Unable to quote this selection: '+data.note;
+            }catch(error){if(seq!==state.quoteSeq)return;reviewPrice.textContent='Unavailable';reviewNote.textContent='Unable to verify pricing. Please try again.';next.disabled=true;}
+        }
+        next.addEventListener('click',()=>{
+            if(state.step==='service'){
+                if(!state.service)return;
+                if(isBoarding()){
+                    const minCheckout=midnight(state.first);minCheckout.setDate(minCheckout.getDate()+1);
+                    const maxCheckout=midnight(state.first);maxCheckout.setDate(maxCheckout.getDate()+30);
+                    checkout.min=isoLocal(minCheckout);checkout.max=isoLocal(maxCheckout);
+                    showStep('boarding');
+                }else{setDetails();showStep('details');verifyPrepay();}
+            }else if(state.step==='details')showStep('more');
+            else if(state.step==='times'||state.step==='boarding'){
+                if(state.step==='boarding'&&(nights()<1||nights()>30))return;
+                showStep('review');
+            }else if(state.step==='review'&&state.quoteOkay){
+                populateForm();next.disabled=true;next.textContent='Submitting…';bookingForm.submit();
+            }
+        });
+        previous.addEventListener('click',()=>{
+            if(state.step==='details'||state.step==='boarding')showStep('service');
+            else if(state.step==='more')showStep('details');
+            else if(state.step==='times')showStep('more');
+            else if(state.step==='review')showStep(isBoarding()?'boarding':state.more==='no'?'more':'times');
+        });
+        modalEl.addEventListener('hidden.bs.modal',()=>{
+            if(state.closingForSelection){state.closingForSelection=false;return;}
+            state.adding=false;state.dates.clear();state.times.clear();state.first=null;state.service=null;
+            calendar.dataset.multiSelect='false';selectedPanel.hidden=true;updateCalendar();
+        });
+        // Navigate months without losing in-progress multi-day selection.
+        calendar.addEventListener('click',async e=>{
+            const link=e.target.closest('.monthly-calendar-header a');
+            if(!link||!state.adding)return;
+            e.preventDefault();
+            try {
+                const r=await fetch(link.href,{headers:{Accept:'text/html'}});
+                if(!r.ok)throw Error('Month navigation unavailable');
+                const doc=new DOMParser().parseFromString(await r.text(),'text/html');
+                const newer=doc.querySelector('.monthly-calendar');if(!newer)throw Error('Calendar missing');
+                calendar.querySelector('.monthly-calendar-grid').replaceWith(newer.querySelector('.monthly-calendar-grid'));
+                calendar.querySelector('.monthly-calendar-header').replaceWith(newer.querySelector('.monthly-calendar-header'));
+                history.replaceState(null,'',link.href);
+                updateCalendar();
+            }catch(error){document.getElementById('monthlySelectedDatesFeedback').textContent='Unable to load month. Please try again.';}
+        });
+    });
+</script>
 </body>
 </html>

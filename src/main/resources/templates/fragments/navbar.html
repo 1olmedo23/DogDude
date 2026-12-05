@@ -64,9 +64,22 @@
                         <a class="nav-link" th:href="@{/admin}">Admin Dashboard</a>
                     </li>
 
-                    <!-- Customer view: ONLY show My Bookings (+About is above) -->
+                    <!-- Customer dashboard navigation -->
                     <li class="nav-item" sec:authorize="hasRole('CUSTOMER')">
-                        <a class="nav-link" th:href="@{/booking}" th:classappend="${activePage == 'booking'} ? 'active'">My Bookings</a>
+                        <a class="nav-link"
+                           th:href="@{/booking}"
+                           th:classappend="${activePage == 'booking'} ? 'active'">
+                            My Dashboard
+                        </a>
+                    </li>
+
+                    <!-- Customer Rates and Notes -->
+                    <li class="nav-item" sec:authorize="hasRole('CUSTOMER')">
+                        <a class="nav-link"
+                           th:href="@{/rates-and-notes}"
+                           th:classappend="${activePage == 'rates-and-notes'} ? 'active'">
+                            Rates and Notes
+                        </a>
                     </li>
 
                     <!-- Login only when anonymous -->
