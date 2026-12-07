@@ -28,7 +28,6 @@ import java.time.*;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-import java.util.stream.Stream;
 import jakarta.transaction.Transactional;
 
 @Controller
@@ -304,7 +303,6 @@ public class BookingController {
 
     @GetMapping
     public String bookingPage(Authentication authentication, Model model,
-                              @RequestParam(value = "start", required = false) String startIso,
                               @RequestParam(value = "month", required = false) String monthIso,
                               @ModelAttribute("successMessage") String successMessage,
                               @ModelAttribute("errorMessage") String errorMessage) {
@@ -337,30 +335,6 @@ public class BookingController {
                 (successMessage != null && !successMessage.isBlank()) ? successMessage : null,
                 (errorMessage != null && !errorMessage.isBlank()) ? errorMessage : null);
 
-        // === Two-week calendar support ===
-        LocalDate today = LocalDate.now(clock);
-        LocalDate anchor = (startIso != null && !startIso.isBlank())
-                ? LocalDate.parse(startIso)
-                : today;
-        LocalDate week1Monday = pricingService.weekStartMonday(anchor);
-        LocalDate week2Monday = week1Monday.plusWeeks(1);
-
-        // Build day lists (Mon..Sun)
-        List<LocalDate> week1Days = weekDays(week1Monday);
-        List<LocalDate> week2Days = weekDays(week2Monday);
-
-        // disable Half-Day Daycare button
-        Set<LocalDate> pickupDays = Stream
-                .concat(week1Days.stream(), week2Days.stream())
-                .filter(d -> isPickupDayOfBoarding(customer, d))
-                .collect(Collectors.toSet());
-
-        model.addAttribute("pickupDays", pickupDays);
-
-        // Week banners: “planned/paid?” by week
-        boolean week1Paid = bundleService.hasWeekPaid(customer, week1Monday);
-        boolean week2Paid = bundleService.hasWeekPaid(customer, week2Monday);
-
         // Drop-off times (filter by service type on the frontend)
         List<String> dropoffTimes = List.of(
                 "06:00", "06:30",
@@ -379,15 +353,6 @@ public class BookingController {
                 "19:00", "19:30"
         );
 
-        // Nav anchors (two-week paging)
-        model.addAttribute("week1Monday", week1Monday);
-        model.addAttribute("week2Monday", week2Monday);
-        model.addAttribute("week1Days", week1Days);
-        model.addAttribute("week2Days", week2Days);
-        model.addAttribute("week1Paid", week1Paid);
-        model.addAttribute("week2Paid", week2Paid);
-        model.addAttribute("prevStart", week1Monday.minusWeeks(2));
-        model.addAttribute("nextStart", week1Monday.plusWeeks(2));
         model.addAttribute("dropoffTimes", dropoffTimes);
 
         model.addAttribute("hasWeekPaidThisWeek",
@@ -431,12 +396,6 @@ public class BookingController {
         model.addAttribute("nextMonth", displayMonth.plusMonths(1));
 
         return "booking";
-    }
-
-    private List<LocalDate> weekDays(LocalDate monday) {
-        return IntStream.range(0, 7)
-                .mapToObj(monday::plusDays)
-                .toList();
     }
 
     private boolean isPickupDayOfBoarding(User customer, LocalDate day) {
