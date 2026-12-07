@@ -8,6 +8,8 @@ import com.dogdaycare.repository.BookingRepository;
 import com.dogdaycare.repository.EmergencyAllocationRepository;
 import com.dogdaycare.repository.UserRepository;
 import com.dogdaycare.service.BookingLimitService;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -118,8 +120,17 @@ public class AdminEmergencyBookingController {
             );
         }
 
-        // Hard daily limit: nothing can exceed 70 total bookings.
-        if (counts.getTotal() >= counts.totalCap()) {
+        Integer requestedDogs = form.getDogCount();
+
+        if (requestedDogs == null || requestedDogs < 1 || requestedDogs > 5) {
+            return withError(
+                    "Please select between 1 and 5 dogs.",
+                    date, counts, form, model
+            );
+        }
+
+        // Hard daily limit: no booking may push the total above 70 dogs.
+        if (counts.getTotal() + requestedDogs > counts.totalCap()) {
             return withError(
                     "The daily total is full for this date.",
                     date, counts, form, model
@@ -153,20 +164,18 @@ public class AdminEmergencyBookingController {
         }
 
         /*
-         * Normal daily capacity = Daycare 40 + Boarding 20 = 60.
-         *
-         * Below 60:
-         *     Admin may create a regular booking from this page,
-         *     but must confirm because normal capacity is still available.
-         *
-         * 60 through 69:
-         *     New admin bookings consume an emergency spot.
+         * Record an emergency allocation when the new booking
+         * pushes daily dog occupancy above normal capacity.
+         * One audit record is linked to the booking, even when
+         * the booking contains multiple dogs.
          */
         int normalDailyCap =
                 counts.daycareCap() + counts.boardingCap();
 
+        int projectedTotal = counts.getTotal() + requestedDogs;
+
         boolean requiresEmergency =
-                counts.getTotal() >= normalDailyCap;
+                projectedTotal > normalDailyCap;
 
         // Below 60, require explicit admin confirmation.
         if (!requiresEmergency && !form.isForceBooking()) {
@@ -177,8 +186,11 @@ public class AdminEmergencyBookingController {
         }
 
         // At 60+, an emergency spot must be available.
+        int projectedEmergencyUsed =
+                Math.max(0, projectedTotal - normalDailyCap);
+
         if (requiresEmergency
-                && counts.getEmergencyRemaining() <= 0) {
+                && projectedEmergencyUsed > counts.emergencyCap()) {
 
             return withError(
                     "All emergency spots are taken for this date.",
@@ -194,6 +206,7 @@ public class AdminEmergencyBookingController {
         booking.setTime(form.getTime());
         booking.setStatus("APPROVED");
         booking.setCreatedAt(LocalDateTime.now());
+        booking.setDogCount(requestedDogs);
 
         Booking saved = bookingRepository.save(booking);
 
@@ -303,6 +316,10 @@ public class AdminEmergencyBookingController {
         private LocalTime time;
 
         private boolean forceBooking;
+
+        @Min(1)
+        @Max(5)
+        private Integer dogCount = 1;
 
         public EmergencyForm() {
         }

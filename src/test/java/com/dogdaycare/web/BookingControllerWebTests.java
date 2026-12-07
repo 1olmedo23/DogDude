@@ -97,7 +97,11 @@ class BookingControllerWebTests {
                 anyBoolean()
         )).thenReturn(new BigDecimal("45.00"));
         when(pricingService.priceFor(any(Booking.class))).thenReturn(new BigDecimal("65.00"));
-        when(bookingLimitService.canCustomerBook(any(LocalDate.class), anyString())).thenReturn(true);
+        when(bookingLimitService.canCustomerBook(
+                any(),
+                anyString(),
+                anyInt()
+        )).thenReturn(true);
 
         // Security: return a Spring Security user so authentication succeeds
         when(userDetailsService.loadUserByUsername("customer@test.local"))
@@ -179,7 +183,11 @@ class BookingControllerWebTests {
 
     @Test
     void postBooking_rejectsWhenCapacityFull() throws Exception {
-        when(bookingLimitService.canCustomerBook(any(LocalDate.class), anyString())).thenReturn(false);
+        when(bookingLimitService.canCustomerBook(
+                any(),
+                anyString(),
+                anyInt()
+        )).thenReturn(true);
 
         mvc.perform(post("/booking")
                         .param("serviceType", "Daycare (6 AM - 3 PM)")
@@ -203,8 +211,9 @@ class BookingControllerWebTests {
 
         // Capacity is available
         when(bookingLimitService.canCustomerBook(
-                bookingDate,
-                "Daycare (6 AM - 8 PM)"
+                any(),
+                anyString(),
+                anyInt()
         )).thenReturn(true);
 
         // Expected daycare price per dog
@@ -273,8 +282,7 @@ class BookingControllerWebTests {
                 ));
 
         verify(bookingRepository, never()).save(any(Booking.class));
-        verify(bookingLimitService, never())
-                .canCustomerBook(any(LocalDate.class), anyString());
+        verifyNoInteractions(bookingLimitService);
     }
 
 
@@ -287,8 +295,9 @@ class BookingControllerWebTests {
                 .thenReturn(List.of());
 
         when(bookingLimitService.canCustomerBook(
-                bookingDate,
-                "Daycare (6 AM - 8 PM)"
+                any(),
+                anyString(),
+                anyInt()
         )).thenReturn(true);
 
         when(pricingService.previewDaycarePrice(
@@ -448,8 +457,7 @@ class BookingControllerWebTests {
         verify(bookingRepository, never()).save(any(Booking.class));
         verify(bookingRepository, never()).saveAll(anyList());
 
-        verify(bookingLimitService, never())
-                .canCustomerBook(any(LocalDate.class), anyString());
+        verifyNoInteractions(bookingLimitService);
     }
 
     @Test

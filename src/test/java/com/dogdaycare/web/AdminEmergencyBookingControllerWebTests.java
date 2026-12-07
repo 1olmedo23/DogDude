@@ -163,6 +163,9 @@ class AdminEmergencyBookingControllerWebTests {
         EmergencyCounts before = counts(60, 0, 10);
         EmergencyCounts after = counts(61, 1, 9);
 
+        when(before.emergencyCap()).thenReturn(10);
+        when(after.emergencyCap()).thenReturn(10);
+
         when(bookingLimitService.snapshot(testDate))
                 .thenReturn(before, after);
 
@@ -230,6 +233,78 @@ class AdminEmergencyBookingControllerWebTests {
          */
         verify(userRepository, never())
                 .findByUsername(anyString());
+    }
+
+    @Test
+    void at59_threeDogsCrossing60_createsEmergencyBooking() throws Exception {
+
+        EmergencyCounts before = counts(59, 0, 10);
+        EmergencyCounts after = counts(62, 2, 8);
+
+        when(before.emergencyCap()).thenReturn(10);
+
+        when(bookingLimitService.snapshot(testDate))
+                .thenReturn(before, after);
+
+        mvc.perform(post("/admin/emergency")
+                        .param("customerEmail", "customer@test.local")
+                        .param("serviceType", "Boarding")
+                        .param("date", "2026-09-15")
+                        .param("time", "06:30")
+                        .param("dogCount", "3")
+                        .param("forceBooking", "false")
+                        .with(user("admin@test.local").roles("ADMIN"))
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("admin_emergency"))
+                .andExpect(model().attribute(
+                        "message",
+                        "Emergency booking created for customer@test.local (Boarding)."
+                ))
+                .andExpect(model().attribute("confirmationRequired", false));
+
+        verify(bookingRepository).save(argThat(booking ->
+                booking.getCustomer() == customer
+                        && "Boarding".equals(booking.getServiceType())
+                        && testDate.equals(booking.getDate())
+                        && Integer.valueOf(3).equals(booking.getDogCount())
+                        && "APPROVED".equals(booking.getStatus())
+        ));
+
+        verify(emergencyAllocationRepository).save(argThat(allocation ->
+                testDate.equals(allocation.getDate())
+                        && Long.valueOf(500L).equals(allocation.getBookingId())
+        ));
+    }
+
+    @Test
+    void at68_threeDogsExceed70_rejectsBooking() throws Exception {
+
+        EmergencyCounts counts = counts(68, 8, 2);
+
+        when(bookingLimitService.snapshot(testDate))
+                .thenReturn(counts);
+
+        mvc.perform(post("/admin/emergency")
+                        .param("customerEmail", "customer@test.local")
+                        .param("serviceType", "Boarding")
+                        .param("date", "2026-09-15")
+                        .param("time", "06:30")
+                        .param("dogCount", "3")
+                        .param("forceBooking", "true")
+                        .with(user("admin@test.local").roles("ADMIN"))
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("admin_emergency"))
+                .andExpect(model().attribute(
+                        "error",
+                        "The daily total is full for this date."
+                ))
+                .andExpect(model().attribute("confirmationRequired", false));
+
+        verify(bookingRepository, never()).save(any(Booking.class));
+        verify(emergencyAllocationRepository, never()).save(any());
+        verify(userRepository, never()).findByUsername(anyString());
     }
 
     private EmergencyCounts counts(int total,

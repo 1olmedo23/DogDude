@@ -818,7 +818,7 @@ public class BookingController {
         }
 
         // Capacity check
-        boolean canBook = bookingLimitService.canCustomerBook(requestedDate, serviceType);
+        boolean canBook = bookingLimitService.canCustomerBook(requestedDate, serviceType, dogCount);
         if (!canBook) {
             redirectAttributes.addFlashAttribute(
                     "errorMessage",
@@ -873,7 +873,7 @@ public class BookingController {
                     return "redirect:/booking";
                 }
 
-                boolean ok = bookingLimitService.canCustomerBook(d, serviceType);
+                boolean ok = bookingLimitService.canCustomerBook(d, serviceType, dogCount);
                 if (!ok) {
                     redirectAttributes.addFlashAttribute(
                             "errorMessage",
@@ -999,7 +999,7 @@ public class BookingController {
                 }
 
                 // Capacity check per selected date
-                boolean ok = bookingLimitService.canCustomerBook(d, serviceType);
+                boolean ok = bookingLimitService.canCustomerBook(d, serviceType, dogCount);
                 if (!ok) {
                     redirectAttributes.addFlashAttribute(
                             "errorMessage",

@@ -33,13 +33,19 @@ public class BookingLimitService {
     public EmergencyCounts snapshot(LocalDate date) {
         List<Booking> bookings = bookingRepository.findByDate(date);
 
-        int daycare = (int) bookings.stream()
+        int daycare = bookings.stream()
                 .filter(b -> !isCanceled(b) && isDaycare(b.getServiceType()))
-                .count();
+                .mapToInt(b -> b.getDogCount() == null
+                        ? 1
+                        : Math.max(1, b.getDogCount()))
+                .sum();
 
-        int boarding = (int) bookings.stream()
+        int boarding = bookings.stream()
                 .filter(b -> !isCanceled(b) && isBoarding(b.getServiceType()))
-                .count();
+                .mapToInt(b -> b.getDogCount() == null
+                        ? 1
+                        : Math.max(1, b.getDogCount()))
+                .sum();
 
         int total = daycare + boarding;
 
@@ -64,18 +70,29 @@ public class BookingLimitService {
     }
 
     /** Can a regular customer book this service on this date (without using emergency)? */
-    public boolean canCustomerBook(LocalDate date, String serviceType) {
+    public boolean canCustomerBook(
+            LocalDate date,
+            String serviceType,
+            int requestedDogs) {
+
+        if (date == null || requestedDogs < 1 || requestedDogs > 5) {
+            return false;
+        }
+
         EmergencyCounts c = snapshot(date);
 
-        // Daily hard cap first
-        if (c.getTotal() >= c.totalCap()) return false;
+        if (c.getTotal() + requestedDogs > c.totalCap()) {
+            return false;
+        }
 
         if (isDaycare(serviceType)) {
-            return c.getDaycare() < c.daycareCap();
-        } else if (isBoarding(serviceType)) {
-            return c.getBoarding() < c.boardingCap();
+            return c.getDaycare() + requestedDogs <= c.daycareCap();
         }
-        // Unknown service: be conservative
+
+        if (isBoarding(serviceType)) {
+            return c.getBoarding() + requestedDogs <= c.boardingCap();
+        }
+
         return false;
     }
 

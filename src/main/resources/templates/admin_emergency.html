@@ -239,27 +239,40 @@
                             </div>
                         </div>
 
+                        <div class="col-sm-6">
+                            <label for="dogCount" class="form-label">
+                                Number of Dogs
+                            </label>
+
+                            <select id="dogCount"
+                                    class="form-select"
+                                    th:field="*{dogCount}"
+                                    required>
+                                <option th:each="count : ${#numbers.sequence(1, 5)}"
+                                        th:value="${count}"
+                                        th:text="${count}">
+                                </option>
+                            </select>
+
+                            <div class="form-text">
+                                Each dog counts toward daily capacity.
+                            </div>
+                        </div>
+
                         <div class="col-12">
                             <button type="submit"
-                                    class="btn btn-custom w-100 py-2"
-                                    th:text="${counts.total >= (counts.daycareCap() + counts.boardingCap())
-                ? 'Use 1 Emergency Spot'
-                : 'Create Admin Booking'}">
+                                    class="btn btn-custom w-100 py-2">
                                 Create Admin Booking
                             </button>
 
-                            <div class="form-text mt-2"
-                                 th:if="${counts.total < (counts.daycareCap() + counts.boardingCap())}">
-                                This booking will count as a regular booking and will not use an emergency spot.
+                            <div class="form-text mt-2">
+                                Each dog counts toward daily capacity.
+                                Bookings exceeding the normal 60-dog capacity
+                                require available emergency capacity.
+                                The daily maximum is 70 dogs.
                             </div>
 
-                            <div class="form-text mt-2"
-                                 th:if="${counts.total >= (counts.daycareCap() + counts.boardingCap())
-                 and counts.total < counts.totalCap()}">
-                                Normal daily capacity is full. This booking will use 1 emergency spot.
-                            </div>
-
-                            <div class="form-text mt-2"
+                            <div class="form-text mt-2 text-danger"
                                  th:if="${counts.total >= counts.totalCap()}">
                                 Daily capacity is full.
                             </div>

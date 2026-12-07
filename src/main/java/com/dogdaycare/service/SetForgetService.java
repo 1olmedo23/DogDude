@@ -375,7 +375,11 @@ public class SetForgetService {
                     }
                 }
 
-                boolean canBook = bookingLimitService.canCustomerBook(d, rule.getServiceType());
+                boolean canBook = bookingLimitService.canCustomerBook(
+                        d,
+                        rule.getServiceType(),
+                        plan.getDogCount() == null ? 1 : plan.getDogCount()
+                );
                 if (!canBook) {
                     continue;
                 }

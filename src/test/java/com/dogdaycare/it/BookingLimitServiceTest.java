@@ -52,7 +52,7 @@ class BookingLimitServiceTest {
         assertTrue(
                 bookingLimitService.canCustomerBook(
                         testDate,
-                        "Daycare (6 AM - 3 PM)"
+                        "Daycare (6 AM - 3 PM)", 1
                 )
         );
 
@@ -70,7 +70,7 @@ class BookingLimitServiceTest {
         assertFalse(
                 bookingLimitService.canCustomerBook(
                         testDate,
-                        "Daycare (6 AM - 3 PM)"
+                        "Daycare (6 AM - 3 PM)", 1
                 )
         );
     }
@@ -93,7 +93,7 @@ class BookingLimitServiceTest {
         assertTrue(
                 bookingLimitService.canCustomerBook(
                         testDate,
-                        "Boarding"
+                        "Boarding", 1
                 )
         );
 
@@ -111,7 +111,7 @@ class BookingLimitServiceTest {
         assertFalse(
                 bookingLimitService.canCustomerBook(
                         testDate,
-                        "Boarding"
+                        "Boarding", 1
                 )
         );
     }
@@ -245,9 +245,99 @@ class BookingLimitServiceTest {
         assertTrue(
                 bookingLimitService.canCustomerBook(
                         testDate,
-                        "Daycare (6 AM - 3 PM)"
+                        "Daycare (6 AM - 3 PM)", 1
                 )
         );
+    }
+
+    @Test
+    void daycareCapacity_countsDogsInsteadOfReservations() {
+
+        // 19 reservations with 2 dogs each = 38 dogs.
+        for (int i = 0; i < 19; i++) {
+            createBooking(
+                    "Daycare (6 AM - 3 PM)",
+                    "APPROVED",
+                    2
+            );
+        }
+
+        EmergencyCounts counts = bookingLimitService.snapshot(testDate);
+
+        assertEquals(38, counts.getDaycare());
+        assertEquals(38, counts.getTotal());
+
+        // Two dogs fit exactly within the 40-dog limit.
+        assertTrue(bookingLimitService.canCustomerBook(
+                testDate, "Daycare (6 AM - 3 PM)", 2
+        ));
+
+        // Three dogs would exceed the limit.
+        assertFalse(bookingLimitService.canCustomerBook(
+                testDate, "Daycare (6 AM - 3 PM)", 3
+        ));
+    }
+
+    @Test
+    void boardingCapacity_countsDogsInsteadOfReservations() {
+
+        // 9 reservations with 2 dogs each = 18 dogs.
+        for (int i = 0; i < 9; i++) {
+            createBooking(
+                    "Boarding",
+                    "APPROVED",
+                    2
+            );
+        }
+
+        EmergencyCounts counts = bookingLimitService.snapshot(testDate);
+
+        assertEquals(18, counts.getBoarding());
+        assertEquals(18, counts.getTotal());
+
+        // Two dogs fit.
+        assertTrue(bookingLimitService.canCustomerBook(
+                testDate, "Boarding", 2
+        ));
+
+        // Three dogs exceed the 20-dog boarding limit.
+        assertFalse(bookingLimitService.canCustomerBook(
+                testDate, "Boarding", 3
+        ));
+    }
+
+    @Test
+    void canceledMultiDogBooking_doesNotConsumeCapacity() {
+
+        // 38 active daycare dogs.
+        for (int i = 0; i < 19; i++) {
+            createBooking(
+                    "Daycare (6 AM - 3 PM)",
+                    "APPROVED",
+                    2
+            );
+        }
+
+        // A canceled reservation for 5 additional dogs.
+        createBooking(
+                "Daycare (6 AM - 3 PM)",
+                "CANCELED",
+                5
+        );
+
+        EmergencyCounts counts = bookingLimitService.snapshot(testDate);
+
+        // Canceled dogs must not consume capacity.
+        assertEquals(38, counts.getDaycare());
+        assertEquals(38, counts.getTotal());
+
+        assertTrue(bookingLimitService.canCustomerBook(
+                testDate, "Daycare (6 AM - 3 PM)", 2
+        ));
+
+        assertFalse(bookingLimitService.canCustomerBook(
+                testDate, "Daycare (6 AM - 3 PM)", 3
+        ));
     }
 
     private void createBookings(int count,
@@ -261,6 +351,12 @@ class BookingLimitServiceTest {
 
     private void createBooking(String serviceType,
                                String status) {
+        createBooking(serviceType, status, 1);
+    }
+
+    private void createBooking(String serviceType,
+                               String status,
+                               int dogCount) {
 
         Booking booking = new Booking();
 
@@ -268,7 +364,7 @@ class BookingLimitServiceTest {
         booking.setDate(testDate);
         booking.setTime(LocalTime.of(6, 0));
         booking.setStatus(status);
-        booking.setDogCount(1);
+        booking.setDogCount(dogCount);
 
         bookingRepository.save(booking);
     }

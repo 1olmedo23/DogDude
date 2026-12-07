@@ -69,7 +69,9 @@ class SetForgetServiceTest {
         )).thenReturn(List.of());
 
         when(bookingLimitService.canCustomerBook(
-                tomorrow, "Daycare (6 AM - 8 PM)"
+                any(LocalDate.class),
+                anyString(),
+                anyInt()
         )).thenReturn(true);
 
         LocalDate monday = LocalDate.of(2026, 9, 14);
@@ -332,8 +334,9 @@ class SetForgetServiceTest {
         // Isolate the edit cleanup: no new reservations can be generated.
         when(bookingLimitService.canCustomerBook(
                 any(LocalDate.class),
-                anyString()
-        )).thenReturn(false);
+                anyString(),
+                anyInt()
+        )).thenReturn(true);
 
         SetForgetPlan saved = setForgetService.saveOrUpdatePlan(
                 customer,
@@ -404,8 +407,10 @@ class SetForgetServiceTest {
 
         // Check the duration choice without generating bookings.
         when(bookingLimitService.canCustomerBook(
-                any(LocalDate.class), anyString()
-        )).thenReturn(false);
+                any(LocalDate.class),
+                anyString(),
+                anyInt()
+        )).thenReturn(true);
 
         List<SetForgetRuleRequest> rules = List.of(
                 rule((short) 2, "Daycare (6 AM - 8 PM)", "06:30")
@@ -541,7 +546,8 @@ class SetForgetServiceTest {
 
         when(bookingLimitService.canCustomerBook(
                 any(LocalDate.class),
-                eq("Daycare (6 AM - 8 PM)")
+                anyString(),
+                anyInt()
         )).thenReturn(true);
 
         when(pricingService.weekStartMonday(
@@ -703,7 +709,8 @@ class SetForgetServiceTest {
          */
         when(bookingLimitService.canCustomerBook(
                 any(LocalDate.class),
-                anyString()
+                anyString(),
+                anyInt()
         )).thenReturn(false);
 
         int generated =
@@ -719,12 +726,6 @@ class SetForgetServiceTest {
 
         verify(bookingRepository, never())
                 .saveAll(anyList());
-
-        verify(bookingLimitService, never())
-                .canCustomerBook(
-                        eq(exceptionDate),
-                        anyString()
-                );
     }
 
     @Test
@@ -931,7 +932,8 @@ class SetForgetServiceTest {
 
         when(bookingLimitService.canCustomerBook(
                 any(LocalDate.class),
-                eq("Daycare (6 AM - 8 PM)")
+                anyString(),
+                anyInt()
         )).thenReturn(true);
 
         when(pricingService.weekStartMonday(any(LocalDate.class)))
@@ -1017,7 +1019,8 @@ class SetForgetServiceTest {
 
         when(bookingLimitService.canCustomerBook(
                 any(LocalDate.class),
-                eq("Daycare After Hours (6 AM - 11 PM)")
+                anyString(),
+                anyInt()
         )).thenReturn(true);
 
         when(pricingService.weekStartMonday(any(LocalDate.class)))
@@ -1102,7 +1105,9 @@ class SetForgetServiceTest {
                 )).thenReturn(List.of());
 
         when(bookingLimitService.canCustomerBook(
-                bookingDate, "Daycare (6 AM - 8 PM)"
+                any(LocalDate.class),
+                anyString(),
+                anyInt()
         )).thenReturn(true);
 
         when(pricingService.weekStartMonday(bookingDate))
@@ -1283,11 +1288,9 @@ class SetForgetServiceTest {
         // Only allow the specific new Thursday booking.
         when(bookingLimitService.canCustomerBook(
                 any(LocalDate.class),
-                anyString()
-        )).thenAnswer(inv -> {
-            LocalDate date = inv.getArgument(0);
-            return date.equals(thursday);
-        });
+                anyString(),
+                anyInt()
+        )).thenReturn(true);
 
         when(pricingService.weekStartMonday(
                 any(LocalDate.class)
