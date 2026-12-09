@@ -165,6 +165,70 @@ public class BookingController {
                 ));
 
         model.addAttribute("bookedByDate", bookedByDate);
+        // Compact service labels for the monthly calendar
+        Map<LocalDate, String> serviceLabelsByDate = new HashMap<>();
+
+        bookedByDate.forEach((date, service) -> {
+
+            String label = switch (safe(service)) {
+                case "Daycare (6 AM - 3 PM)" -> "(6-3)";
+                case "Daycare (6 AM - 8 PM)" -> "(6-8)";
+                case "Daycare After Hours (6 AM - 11 PM)" -> "(6-11)";
+                case "Boarding" -> "Boarding";
+                case "Multiple" -> "Multiple";
+                default -> "Service";
+            };
+
+            serviceLabelsByDate.put(date, label);
+        });
+
+        model.addAttribute("serviceLabelsByDate", serviceLabelsByDate);
+        // Existing reservations for the monthly calendar.
+        Map<LocalDate, List<Booking>> activeBookingsByDate = allVisible.stream()
+                .filter(b -> b.getDate() != null)
+                .filter(b -> !"CANCELED".equalsIgnoreCase(b.getStatus()))
+                .collect(Collectors.groupingBy(
+                        Booking::getDate,
+                        LinkedHashMap::new,
+                        Collectors.toList()
+                ));
+
+        Map<Long, Boolean> calendarCanCancelById = new HashMap<>();
+
+        for (List<Booking> dailyBookings : activeBookingsByDate.values()) {
+            for (Booking b : dailyBookings) {
+                if (b.getId() == null) continue;
+
+                boolean canCancel =
+                        "APPROVED".equalsIgnoreCase(b.getStatus())
+                                && cancelPolicyService.canCustomerCancel(b, clock);
+
+                calendarCanCancelById.put(b.getId(), canCancel);
+            }
+        }
+
+        model.addAttribute("activeBookingsByDate", activeBookingsByDate);
+        model.addAttribute("calendarCanCancelById", calendarCanCancelById);
+        // ==========================================
+// Monthly Calendar - Boarding Pickup Dates
+// ==========================================
+
+// Use all active boarding reservations, including
+// previous dates, to correctly identify pickup days.
+        Set<LocalDate> boardingDates = all.stream()
+                .filter(b -> b.getDate() != null)
+                .filter(b -> !"CANCELED".equalsIgnoreCase(b.getStatus()))
+                .filter(b -> BookingLimitService.isBoarding(
+                        b.getServiceType()))
+                .map(Booking::getDate)
+                .collect(Collectors.toSet());
+
+        Set<LocalDate> pickupDates = boardingDates.stream()
+                .map(d -> d.plusDays(1))
+                .filter(d -> !boardingDates.contains(d))
+                .collect(Collectors.toSet());
+
+        model.addAttribute("pickupDates", pickupDates);
 
         Comparator<Booking> sortByDateThenTime =
                 Comparator.comparing(Booking::getDate, Comparator.nullsLast(Comparator.naturalOrder()))
@@ -511,16 +575,34 @@ public class BookingController {
                     }
                 }
             }
-            int dayCount = quotedDates.isEmpty() ? 1 : quotedDates.size();
-            var total = PricingRules.AFTER_HOURS
+            if (quotedDates.isEmpty()) {
+                quotedDates.add(date);
+            }
+
+            int dayCount = quotedDates.size();
+
+            BigDecimal dayTotal = PricingRules.AFTER_HOURS
                     .multiply(BigDecimal.valueOf(dogCount))
+                    .setScale(2, RoundingMode.HALF_UP);
+
+            Map<String, String> pricesByDate = new LinkedHashMap<>();
+
+            for (LocalDate d : quotedDates) {
+                pricesByDate.put(
+                        d.toString(),
+                        dayTotal.toPlainString()
+                );
+            }
+
+            BigDecimal total = dayTotal
                     .multiply(BigDecimal.valueOf(dayCount));
             return Map.of(
-                    "amount", total.toString(),
+                    "amount", total.toPlainString(),
                     "currency", "USD",
                     "advanceEligible", false,
                     "wantsAdvancePayApplied", false,
                     "weekAlreadyPaid", false,
+                    "pricesByDate", pricesByDate,
                     "note", "Daycare After Hours flat rate × " + dogCount
             );
         }
@@ -630,6 +712,7 @@ public class BookingController {
                 }
 
                 BigDecimal grandTotal = BigDecimal.ZERO;
+                Map<String, String> pricesByDate = new LinkedHashMap<>();
 
                 for (var e : datesByWeek.entrySet()) {
                     LocalDate ws = e.getKey();
@@ -662,6 +745,12 @@ public class BookingController {
                         BigDecimal dayTotal = perDog.multiply(BigDecimal.valueOf(dogCount))
                                 .setScale(2, RoundingMode.HALF_UP);
 
+                        // Store the calculated total for this selected date.
+                        pricesByDate.put(
+                                d.toString(),
+                                dayTotal.toPlainString()
+                        );
+
                         grandTotal = grandTotal.add(dayTotal);
                     }
                 }
@@ -669,11 +758,12 @@ public class BookingController {
                 grandTotal = grandTotal.setScale(2, RoundingMode.HALF_UP);
 
                 return Map.of(
-                        "amount", grandTotal.toString(),
+                        "amount", grandTotal.toPlainString(),
                         "currency", "USD",
-                        "advanceEligible", true, // overall: some dates may be eligible; details are in note
+                        "advanceEligible", true,
                         "wantsAdvancePayApplied", wantsAdvancePay,
-                        "weekAlreadyPaid", false, // varies by week; we keep it simple here
+                        "weekAlreadyPaid", false,
+                        "pricesByDate", pricesByDate,
                         "note", "Multi-day daycare quote (" + dates.size() + " day(s))"
                 );
             }
@@ -758,7 +848,21 @@ public class BookingController {
                                 @RequestParam(name = "multiDay", defaultValue = "false") boolean multiDay,
                                 @RequestParam(name = "selectedDates", required = false) List<String> selectedDates,
                                 @RequestParam(name = "selectedTimes", required = false) List<String> selectedTimes,
+                                @RequestParam(name = "month", required = false) String month,
                                 RedirectAttributes redirectAttributes) {
+
+        // Preserve the displayed calendar month after booking submission.
+        if (month != null && !month.isBlank()) {
+            try {
+                java.time.YearMonth displayedMonth =
+                        java.time.YearMonth.parse(month);
+
+                redirectAttributes.addAttribute(
+                        "month", displayedMonth.toString());
+            } catch (java.time.format.DateTimeParseException ex) {
+                // Invalid month: retain the existing default behavior.
+            }
+        }
 
         // --- HARD BLOCK: no bookings for past *days* ---
         final LocalDate requestedDate;
@@ -1242,9 +1346,31 @@ public class BookingController {
 
     @PostMapping("/cancel/{id}")
     @Transactional
-    public String cancelBooking(@PathVariable Long id,
-                                Authentication authentication,
-                                RedirectAttributes redirectAttributes) {
+    public String cancelBooking(
+            @PathVariable Long id,
+            Authentication authentication,
+            @RequestParam(name = "month", required = false) String month,
+            @RequestParam(name = "returnTab", required = false) String returnTab,
+            RedirectAttributes redirectAttributes) {
+
+        // Return to the reservation management tab when applicable.
+        if ("your".equals(returnTab)) {
+            redirectAttributes.addAttribute("view", "your");
+        }
+
+        // Preserve the displayed calendar month.
+        if (month != null && !month.isBlank()) {
+            try {
+                java.time.YearMonth displayedMonth =
+                        java.time.YearMonth.parse(month);
+
+                redirectAttributes.addAttribute(
+                        "month", displayedMonth.toString());
+
+            } catch (java.time.format.DateTimeParseException ex) {
+                // Invalid month: retain the default behavior.
+            }
+        }
         Booking booking = bookingRepository.findById(id).orElse(null);
         if (booking != null && booking.getCustomer() != null
                 && booking.getCustomer().getUsername().equals(authentication.getName())) {

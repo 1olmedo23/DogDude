@@ -736,20 +736,66 @@
             opacity: 0.6;
         }
 
+        /* Current calendar day */
         .page-booking .monthly-day.today {
-            border: 2px solid #0d6efd;
-            background: #eff6ff;
+            border: 2px solid #d6bd68;
+            background: #fff8dc;
         }
 
-        .page-booking .monthly-booked-badge {
+        /* Preserve today's highlight when hovering */
+        .page-booking .monthly-day.today:not(.past-date):not(.outside-month):hover {
+            background: #fff2c2;
+            border-color: #c9ab48;
+        }
+
+        /* Compact calendar badge layout */
+        .page-booking .monthly-day {
+            gap: 0.25rem;
+        }
+
+        /* Shared calendar badge styling */
+        .page-booking .monthly-today-badge,
+        .page-booking .monthly-booked-badge,
+        .page-booking .monthly-service-badge,
+        .page-booking .monthly-pickup-badge {
             display: inline-block;
             max-width: 100%;
-            font-size: 0.7rem;
+            font-size: 0.65rem;
             font-weight: 600;
-            padding: 0.25rem 0.45rem;
-            border-radius: 0.4rem;
+            line-height: 1.2;
+            padding: 0.15rem 0.35rem;
+            border-radius: 0.3rem;
+            overflow-wrap: anywhere;
+        }
+
+        /* Today badge */
+        .page-booking .monthly-today-badge {
+            background: #f4e3a3;
+            color: #755b16;
+        }
+
+        /* Booked badge */
+        .page-booking .monthly-booked-badge {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        /* Daycare service badge */
+        .page-booking .monthly-service-badge {
             background: #e2e8f0;
             color: #334155;
+        }
+
+        /* Boarding service badge */
+        .page-booking .monthly-service-badge.is-boarding {
+            background: #ede9fe;
+            color: #6d28d9;
+        }
+
+        /* Boarding pickup day */
+        .page-booking .monthly-pickup-badge {
+            background: #ede9fe;
+            color: #6d28d9;
         }
 
         /* Tablet */
@@ -806,9 +852,13 @@
                 font-size: 0.75rem;
             }
 
-            .page-booking .monthly-booked-badge {
+            .page-booking .monthly-today-badge,
+            .page-booking .monthly-booked-badge,
+            .page-booking .monthly-service-badge,
+            .page-booking .monthly-pickup-badge {
                 font-size: 0.55rem;
-                padding: 0.15rem 0.2rem;
+                padding: 0.12rem 0.2rem;
+                line-height: 1.15;
                 overflow-wrap: anywhere;
             }
 
@@ -1006,6 +1056,218 @@
         #monthlyReviewPanel[hidden] { display: none !important; }
         #monthlyBookingModal .modal-body > section:not([hidden]) { margin: 0; }
         #monthlyBookingModal .modal-body { min-height: 180px; }
+
+        /* Your Bookings - Management-only calendar */
+
+        .page-booking #pane-your
+        .monthly-day.management-unbooked {
+            cursor: default;
+        }
+
+        .page-booking #pane-your
+        .monthly-day.management-unbooked:not(.today):not(.past-date):not(.outside-month):hover {
+            background: #fff;
+            border-color: #e2e8f0;
+            box-shadow: none;
+        }
+
+        /* Your Bookings - Information Toast */
+
+        #yourBookingsToastContainer {
+            top: 80px !important;
+            z-index: 1090;
+            width: min(420px, 100%);
+        }
+
+        #yourBookingsToast {
+            width: 100%;
+            border: 1px solid #9ec5fe;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.15);
+        }
+
+        /* ==========================================
+   Responsive Calendar Indicators
+   ========================================== */
+
+        .page-booking .monthly-calendar {
+            --calendar-booked: #16a34a;
+            --calendar-boarding: #7c3aed;
+            --calendar-pickup: #38bdf8;
+        }
+
+        /* Hide legend on desktop */
+        .page-booking .monthly-calendar-legend {
+            display: none;
+        }
+
+        /* Legend colors */
+        .legend-booked {
+            background: var(--calendar-booked);
+        }
+
+        .legend-boarding {
+            background: var(--calendar-boarding);
+        }
+
+        .legend-pickup {
+            background: var(--calendar-pickup);
+        }
+
+        /* ==========================================
+           Mobile and Small Tablets
+           ========================================== */
+
+        @media (max-width: 991.98px) {
+
+            .page-booking .monthly-calendar-legend {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 0.4rem 0.75rem;
+                padding-bottom: 0.75rem;
+                margin-bottom: 0.75rem;
+                border-bottom: 1px solid #e2e8f0;
+            }
+
+            .page-booking .monthly-legend-item {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.3rem;
+                font-size: 0.72rem;
+                color: #475569;
+                white-space: nowrap;
+            }
+
+            .page-booking .monthly-legend-dot {
+                display: inline-block;
+                width: 9px;
+                height: 9px;
+                flex-shrink: 0;
+                border-radius: 50%;
+            }
+
+            /* Allow indicators to sit next to each other */
+            .page-booking .monthly-day {
+                flex-direction: row;
+                flex-wrap: wrap;
+                align-items: center;
+                align-content: flex-start;
+                gap: 0.3rem;
+                min-height: 70px;
+            }
+
+            /* Date number on its own row */
+            .page-booking .monthly-day-number {
+                flex-basis: 100%;
+                margin-bottom: 0.1rem;
+            }
+
+            /* Keep daycare service times as text */
+            .page-booking .monthly-service-badge:not(.is-boarding) {
+                flex-basis: 100%;
+                text-align: left;
+                background: transparent;
+                padding: 0;
+                font-size: 0.65rem;
+                white-space: nowrap;
+            }
+
+            /* Convert only these four badges into dots */
+            .page-booking .monthly-booked-badge,
+            .page-booking .monthly-service-badge.is-boarding,
+            .page-booking .monthly-pickup-badge {
+                display: inline-block;
+                width: 10px;
+                height: 10px;
+                min-width: 10px;
+                flex-shrink: 0;
+                padding: 0;
+                margin: 0;
+                border-radius: 50%;
+                font-size: 0;
+                line-height: 0;
+                overflow: hidden;
+            }
+
+            .page-booking .monthly-today-badge {
+                display: none;
+            }
+
+            .page-booking .monthly-booked-badge {
+                background: var(--calendar-booked);
+            }
+
+            .page-booking .monthly-service-badge.is-boarding {
+                background: var(--calendar-boarding);
+            }
+
+            .page-booking .monthly-pickup-badge {
+                background: var(--calendar-pickup);
+            }
+
+            /* Compact month navigation */
+            .page-booking .monthly-calendar-header .monthly-nav-btn {
+                width: auto;
+                min-height: 36px;
+                padding: 0.3rem 0.55rem;
+                font-size: 0.75rem;
+                white-space: nowrap;
+            }
+
+            .page-booking .monthly-calendar-title {
+                font-size: 1.15rem;
+            }
+        }
+
+        /* ==========================================
+           Small Mobile Screens
+           ========================================== */
+
+        @media (max-width: 575.98px) {
+
+            .page-booking .monthly-day {
+                min-height: 58px;
+                padding: 0.25rem;
+                gap: 3px;
+            }
+
+            .page-booking .monthly-booked-badge,
+            .page-booking .monthly-service-badge.is-boarding,
+            .page-booking .monthly-pickup-badge {
+                width: 8px;
+                height: 8px;
+                min-width: 8px;
+            }
+
+            .page-booking .monthly-service-badge:not(.is-boarding) {
+                font-size: 0.55rem;
+            }
+
+            .page-booking .monthly-legend-item {
+                font-size: 0.65rem;
+            }
+
+            .page-booking .monthly-legend-dot {
+                width: 8px;
+                height: 8px;
+            }
+
+            /* Arrow-only navigation */
+            .page-booking .monthly-nav-label {
+                display: none;
+            }
+
+            .page-booking .monthly-calendar-header .monthly-nav-btn {
+                width: 36px;
+                min-height: 36px;
+                padding: 0.25rem;
+                font-size: 1rem;
+            }
+
+            .page-booking .monthly-calendar-title {
+                font-size: 1rem;
+            }
+        }
     </style>
 </head>
 
@@ -1074,15 +1336,39 @@
      ========================================== -->
 
                             <section class="monthly-calendar mb-4"
+                                     th:fragment="monthlyCalendar"
                                      aria-label="Monthly booking calendar">
+                                <!-- Mobile and tablet calendar legend -->
+                                <div class="monthly-calendar-legend"
+                                     aria-label="Calendar indicator legend">
+
+                                    <span class="monthly-legend-item">
+        <span class="monthly-legend-dot legend-booked"></span>
+        Booked
+    </span>
+
+                                    <span class="monthly-legend-item">
+        <span class="monthly-legend-dot legend-boarding"></span>
+        Boarding
+    </span>
+
+                                    <span class="monthly-legend-item">
+        <span class="monthly-legend-dot legend-pickup"></span>
+        Pick-up Day
+    </span>
+
+                                </div>
 
                                 <!-- Month navigation -->
                                 <div class="monthly-calendar-header">
 
-                                    <a class="btn btn-outline-secondary btn-sm"
+                                    <a class="btn btn-outline-secondary btn-sm monthly-nav-btn"
                                        th:href="@{/booking(month=${prevMonth})}"
                                        aria-label="Previous month">
-                                        &larr; Previous
+
+                                        <span aria-hidden="true">&larr;</span>
+                                        <span class="monthly-nav-label">Prev.</span>
+
                                     </a>
 
                                     <h2 class="monthly-calendar-title"
@@ -1090,10 +1376,13 @@
                                         December 2026
                                     </h2>
 
-                                    <a class="btn btn-outline-secondary btn-sm"
+                                    <a class="btn btn-outline-secondary btn-sm monthly-nav-btn"
                                        th:href="@{/booking(month=${nextMonth})}"
                                        aria-label="Next month">
-                                        Next &rarr;
+
+                                        <span class="monthly-nav-label">Next</span>
+                                        <span aria-hidden="true">&rarr;</span>
+
                                     </a>
 
                                 </div>
@@ -1121,17 +1410,175 @@
                                          aria-disabled=${d.isBefore(today) or !d.getMonth().equals(displayMonth.getMonth()) ? 'true' : 'false'},
                                          aria-pressed=${!d.isBefore(today) and d.getMonth().equals(displayMonth.getMonth()) ? 'false' : null}">
 
-            <span class="monthly-day-number"
-                  th:text="${d.dayOfMonth}">
-                1
-            </span>
+                                        <!-- Calendar date number -->
+                                        <span class="monthly-day-number"
+                                              th:text="${d.dayOfMonth}">
+                                            1
+                                        </span>
 
-                                        <!-- Existing reservations -->
-                                        <span class="monthly-booked-badge"
-                                              th:if="${#maps.containsKey(bookedByDate, d)
-                           and !d.isBefore(today)}">
-                Booked
-            </span>
+                                        <!-- Current day -->
+                                        <span class="monthly-today-badge"
+                                              th:if="${d.equals(today)}">
+                                            Today
+                                        </span>
+
+                                        <!-- Existing active reservations -->
+                                        <th:block th:if="${#maps.containsKey(bookedByDate, d)
+                  and !d.isBefore(today)}">
+
+    <span class="monthly-booked-badge">
+        Booked
+    </span>
+
+                                            <!-- Compact service label -->
+                                            <span class="monthly-service-badge"
+                                                  th:classappend="${serviceLabelsByDate.get(d) == 'Boarding'}
+                          ? 'is-boarding' : ''"
+                                                  th:text="${serviceLabelsByDate.get(d)}">
+        Service
+    </span>
+
+                                            <!-- Existing booking details for the calendar modal -->
+                                            <template class="monthly-existing-booking-template">
+
+                                                <p class="text-secondary small mb-3"
+                                                   th:text="${#temporals.format(d, 'EEEE, MMMM d, yyyy')}">
+                                                    Booking date
+                                                </p>
+
+                                                <div th:each="b : ${activeBookingsByDate.get(d)}"
+                                                     class="border rounded-3 p-3 bg-light mb-3">
+
+                                                    <h3 class="h6 fw-bold mb-2"
+                                                        th:text="${b.serviceType}">
+                                                        Service
+                                                    </h3>
+
+                                                    <div class="small mb-1">
+                                                        Drop-off:
+                                                        <strong th:text="${b.time != null
+                        ? #temporals.format(b.time, 'h:mm a')
+                        : 'Not specified'}">
+                                                            6:00 AM
+                                                        </strong>
+                                                    </div>
+
+                                                    <div class="small mb-2">
+                                                        Number of dogs:
+                                                        <strong th:text="${b.dogCount != null ? b.dogCount : 1}">
+                                                            1
+                                                        </strong>
+                                                    </div>
+                                                    <!-- Existing reservation price -->
+                                                    <div class="d-flex justify-content-between
+                                                    align-items-center gap-2 border-top pt-2 mt-2 mb-2">
+                                                        <span class="small">
+                                                            Service price
+                                                        </span>
+
+                                                        <strong th:if="${boardingServiceTotals.containsKey(b.id)}"
+                                                                th:text="${#numbers.formatCurrency(
+            boardingServiceTotals.get(b.id))}">
+                                                            $0.00
+                                                        </strong>
+
+                                                        <strong th:if="${!boardingServiceTotals.containsKey(b.id)
+               and bookingTotals.containsKey(b.id)}"
+                                                                th:text="${#numbers.formatCurrency(
+            bookingTotals.get(b.id))}">
+                                                            $0.00
+                                                        </strong>
+
+                                                    </div>
+
+                                                    <span class="badge"
+                                                          th:classappend="${b.status == 'APPROVED'}
+                                                          ? 'bg-success-subtle text-success'
+                                                          : 'bg-secondary'"
+                                                          th:text="${b.status}">
+                                                        APPROVED
+                                                    </span>
+                                                    <!-- Payment status -->
+                                                    <span class="badge bg-success-subtle text-success"
+                                                          th:if="${b.paid}">
+    Paid
+</span>
+
+                                                    <!-- Manual price adjustment -->
+                                                    <span class="badge bg-warning text-dark"
+                                                          th:if="${b.manualAdjustmentAmount != null
+              and b.manualAdjustmentAmount != 0}"
+                                                          th:text="'Adjusted ' + ${#numbers.formatCurrency(
+          b.manualAdjustmentAmount)}">
+    Adjusted
+</span>
+
+                                                    <div class="small text-secondary mt-2"
+                                                         th:if="${b.manualAdjustmentAmount != null
+             and b.manualAdjustmentAmount != 0
+             and b.manualAdjustmentReason != null
+             and !#strings.isEmpty(b.manualAdjustmentReason)}"
+                                                         th:text="'Reason: ' + ${b.manualAdjustmentReason}">
+                                                    </div>
+
+                                                    <!-- Cancellation allowed -->
+                                                    <div class="mt-3"
+                                                         th:if="${calendarCanCancelById.get(b.id) == true}">
+
+                                                        <p class="small mb-3 monthly-cancel-message">
+                                                            You already have a service booked for this day.
+                                                            Would you like to cancel?
+                                                            You can schedule another service once canceled.
+                                                        </p>
+
+                                                        <form method="post"
+                                                              class="confirm-cancel"
+                                                              th:action="@{'/booking/cancel/' + ${b.id}}">
+
+                                                            <input type="hidden"
+                                                                   th:name="${_csrf.parameterName}"
+                                                                   th:value="${_csrf.token}"/>
+
+                                                            <input type="hidden"
+                                                                   name="month"
+                                                                   th:value="${displayMonth}"/>
+
+                                                            <button type="submit"
+                                                                    class="btn btn-outline-danger btn-sm">
+                                                                Cancel Booking
+                                                            </button>
+
+                                                        </form>
+
+                                                    </div>
+
+                                                    <!-- Cancellation not allowed -->
+                                                    <div class="alert alert-warning small mt-3 mb-0"
+                                                         th:if="${calendarCanCancelById.get(b.id) != true}">
+
+                <span th:if="${b.status == 'APPROVED'}">
+                    Boarding cancellations must be made
+                    at least 72 hours in advance.
+                </span>
+
+                                                        <span th:unless="${b.status == 'APPROVED'}">
+                    This booking cannot currently be canceled.
+                </span>
+
+                                                    </div>
+
+                                                </div>
+
+                                            </template>
+
+                                        </th:block>
+
+                                        <!-- Boarding departure date -->
+                                        <span class="monthly-pickup-badge"
+                                              th:if="${pickupDates.contains(d)
+                                              and !d.isBefore(today)}">
+                                            Pick-up Day
+                                        </span>
 
                                     </div>
 
@@ -1154,9 +1601,6 @@
                                 align-items-center gap-3 mb-3">
 
                                     <div>
-                                        <h3 class="h5 fw-bold mb-1">
-                                            Choose a Service
-                                        </h3>
 
                                         <p class="text-secondary small mb-0">
                                             Selected date:
@@ -1164,12 +1608,6 @@
                                         </p>
                                     </div>
 
-                                    <button type="button"
-                                            class="btn btn-outline-secondary btn-sm"
-                                            id="monthlyServiceClose"
-                                            aria-label="Close service selection">
-                                        Close
-                                    </button>
                                 </div>
 
                                 <div class="monthly-service-grid">
@@ -1214,10 +1652,6 @@
                             <section id="monthlyDetailsPanel"
                                      class="monthly-details-panel mb-4"
                                      hidden>
-
-                                <h3 class="h5 fw-bold mb-3">
-                                    Booking Details
-                                </h3>
 
                                 <div class="monthly-details-summary mb-3">
                                     <strong id="monthlyDetailsService"></strong>
@@ -1268,11 +1702,34 @@
 
                                             <label class="form-check-label"
                                                    for="monthlyWantsAdvancePay">
-                                                Pay in advance (if eligible)
+                                                Pay in advance
                                             </label>
                                             <div id="monthlyPrepayMessage" class="form-text"></div>
                                         </div>
                                     </div>
+
+                                </div>
+
+                                <!-- Dynamic estimated service price -->
+                                <div class="border rounded-3 p-3 bg-light mt-3">
+
+                                    <div class="d-flex justify-content-between
+                                    align-items-center gap-3">
+
+                                        <strong>Service Price</strong>
+
+                                        <strong id="monthlyDetailsPrice"
+                                                class="fs-5 text-success"
+                                                aria-live="polite">
+                                            Calculating…
+                                        </strong>
+
+                                    </div>
+
+                                    <p id="monthlyDetailsPriceNote"
+                                       class="form-text mb-0 mt-2"
+                                       role="status">
+                                    </p>
 
                                 </div>
 
@@ -1341,6 +1798,25 @@
                                 <ul id="monthlySelectedDatesList"
                                     class="list-group mb-3">
                                 </ul>
+                                <!-- Selected booking dates estimated total -->
+                                <div class="border rounded-3 p-3 bg-light mb-3">
+
+                                    <div class="d-flex justify-content-between
+                                    align-items-center gap-3">
+                                        <strong>Total</strong>
+                                        <strong id="monthlySelectedDatesTotal"
+                                                class="fs-5 text-success"
+                                                aria-live="polite">
+                                            Calculating…
+                                        </strong>
+                                    </div>
+
+                                    <p id="monthlySelectedDatesPriceNote"
+                                       class="form-text mb-0 mt-2"
+                                       role="status">
+                                    </p>
+
+                                </div>
 
                                 <button type="button"
                                         class="btn btn-primary"
@@ -1600,297 +2076,40 @@
             </div>
 
             <!-- Your Bookings pane -->
-            <div class="tab-pane fade dashboard-pane" id="pane-your" role="tabpanel" aria-labelledby="tab-your">
-                <div id="yourBookingsSection" class="bookings-wrap">
-                    <div class="wrap-head d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
-                        <div>
-                            <h3 class="mb-1">Your Bookings</h3>
-                            <p class="text-muted mb-0">Review upcoming bookings, pricing, and cancellation options.</p>
-                        </div>
-                    </div>
+            <div class="tab-pane fade dashboard-pane"
+                 id="pane-your"
+                 role="tabpanel"
+                 aria-labelledby="tab-your">
 
-                    <div class="wrap-body">
-                        <div class="row gy-4">
+                <div class="planner-grid">
 
-                            <div class="col-xl-3 col-md-6">
-                                <div class="booking-category-card">
-                                    <div class="booking-category-head">
-                                        <h5>Daycare (6 AM - 3 PM)</h5>
-                                    </div>
-                                    <div class="booking-category-body">
-                                        <ul class="list-group list-group-modern">
-                                            <li th:each="b : ${bookingsDaycareShort}"
-                                                class="list-group-item d-flex justify-content-between align-items-start gap-3">
-                                                <div>
-                                                    <div class="fw-semibold" th:text="${b.serviceType}">Daycare (6 AM - 3 PM)</div>
-                                                    <div class="text-muted small">
-                                                        <span th:text="${#temporals.format(b.date, 'MM/dd/yy')}">03/01/25</span>
-                                                        • Drop-off at
-                                                        <span th:text="${b.time != null ? #temporals.format(b.time, 'h:mm a') : '—'}">6:00 AM</span>
-                                                    </div>
-                                                    <div class="mt-2">
-                                                        <span class="badge badge-status"
-                                                              th:classappend="${b.status == 'APPROVED'} ? ' bg-success-subtle text-success' :
-                                                              (${b.status == 'CANCELED'} ? ' bg-danger-subtle text-danger' : ' bg-secondary')"
-                                                              th:text="${b.status}">APPROVED</span>
+                    <section class="section-card">
 
-                                                        <span class="badge bg-light text-dark ms-2"
-                                                              th:if="${bookingTotals.containsKey(b.id)}"
-                                                              th:text="${#numbers.formatCurrency(bookingTotals[b.id])}">
-                                                            $0.00
-                                                        </span>
+                        <div class="section-head">
 
-                                                        <span class="badge rounded-pill text-bg-light border"
-                                                              th:if="${b.dogCount > 1}"
-                                                              th:text="${b.dogCount} + ' Dogs'">2</span>
-
-                                                        <span class="badge bg-warning text-dark ms-2"
-                                                              th:if="${b.manualAdjustmentAmount != null and b.manualAdjustmentAmount > 0}"
-                                                              th:text="'Adjusted +' + ${#numbers.formatCurrency(b.manualAdjustmentAmount)}">
-                                                            Adjusted +$0.00
-                                                        </span>
-
-                                                        <span class="badge bg-warning text-dark ms-2"
-                                                              th:if="${b.manualAdjustmentAmount != null and b.manualAdjustmentAmount < 0}"
-                                                              th:text="'Adjusted ' + ${#numbers.formatCurrency(b.manualAdjustmentAmount)}">
-                                                            Adjusted -$0.00
-                                                        </span>
-
-                                                        <div class="small text-muted mt-1"
-                                                             th:if="${b.manualAdjustmentAmount != null and b.manualAdjustmentAmount != 0 and b.manualAdjustmentReason != null and !#strings.isEmpty(b.manualAdjustmentReason)}"
-                                                             th:text="'Reason: ' + ${b.manualAdjustmentReason}">
-                                                            Reason: Late pickup
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div th:if="${b.status == 'APPROVED'}">
-                                                    <form th:action="@{'/booking/cancel/' + ${b.id}}"
-                                                          method="post"
-                                                          class="confirm-cancel">
-                                                        <input type="hidden" th:name="${_csrf.parameterName}"
-                                                               th:value="${_csrf.token}"/>
-                                                        <button class="btn btn-danger-custom btn-sm" type="submit">Cancel</button>
-                                                    </form>
-                                                </div>
-                                            </li>
-                                            <li th:if="${#lists.isEmpty(bookingsDaycareShort)}" class="list-group-item text-muted">
-                                                No bookings.
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </div>
+                            <div class="section-title">
+                                Your Bookings
                             </div>
 
-                            <div class="col-xl-3 col-md-6">
-                                <div class="booking-category-card">
-                                    <div class="booking-category-head">
-                                        <h5>Daycare + Evenings (6 AM - 8 PM)</h5>
-                                    </div>
-                                    <div class="booking-category-body">
-                                        <ul class="list-group list-group-modern">
-                                            <li th:each="b : ${bookingsDaycareLong}"
-                                                class="list-group-item d-flex justify-content-between align-items-start gap-3">
-                                                <div>
-                                                    <div class="fw-semibold" th:text="${b.serviceType}">Daycare (6 AM - 8 PM)</div>
-                                                    <div class="text-muted small">
-                                                        <span th:text="${#temporals.format(b.date, 'MM/dd/yy')}">03/01/25</span>
-                                                        • Drop-off at
-                                                        <span th:text="${b.time != null ? #temporals.format(b.time, 'h:mm a') : '—'}">6:00 AM</span>
-                                                    </div>
-                                                    <div class="mt-2">
-                                                        <span class="badge badge-status"
-                                                              th:classappend="${b.status == 'APPROVED'} ? ' bg-success-subtle text-success' :
-                                                                              (${b.status == 'CANCELED'} ? ' bg-danger-subtle text-danger' : ' bg-secondary')"
-                                                              th:text="${b.status}">APPROVED</span>
-
-                                                        <span class="badge bg-light text-dark ms-2"
-                                                              th:if="${bookingTotals.containsKey(b.id)}"
-                                                              th:text="${#numbers.formatCurrency(bookingTotals[b.id])}">
-                                                            $0.00
-                                                                                                                                                              </span>
-
-                                                        <span class="badge rounded-pill text-bg-light border"
-                                                              th:if="${b.dogCount > 1}"
-                                                              th:text="${b.dogCount} + ' Dogs'">2</span>
-
-                                                        <span class="badge bg-warning text-dark ms-2"
-                                                              th:if="${b.manualAdjustmentAmount != null and b.manualAdjustmentAmount > 0}"
-                                                              th:text="'Adjusted +' + ${#numbers.formatCurrency(b.manualAdjustmentAmount)}">
-                                                            Adjusted +$0.00
-                                                        </span>
-
-                                                        <span class="badge bg-warning text-dark ms-2"
-                                                              th:if="${b.manualAdjustmentAmount != null and b.manualAdjustmentAmount < 0}"
-                                                              th:text="'Adjusted ' + ${#numbers.formatCurrency(b.manualAdjustmentAmount)}">
-                                                            Adjusted -$0.00
-                                                        </span>
-
-                                                        <div class="small text-muted mt-1"
-                                                             th:if="${b.manualAdjustmentAmount != null and b.manualAdjustmentAmount != 0 and b.manualAdjustmentReason != null and !#strings.isEmpty(b.manualAdjustmentReason)}"
-                                                             th:text="'Reason: ' + ${b.manualAdjustmentReason}">
-                                                            Reason: Late pickup
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div th:if="${b.status == 'APPROVED'}">
-                                                    <form th:action="@{'/booking/cancel/' + ${b.id}}"
-                                                          method="post"
-                                                          class="confirm-cancel">
-                                                        <input type="hidden" th:name="${_csrf.parameterName}"
-                                                               th:value="${_csrf.token}"/>
-                                                        <button class="btn btn-danger-custom btn-sm" type="submit">Cancel</button>
-                                                    </form>
-                                                </div>
-                                            </li>
-                                            <li th:if="${#lists.isEmpty(bookingsDaycareLong)}" class="list-group-item text-muted">
-                                                No bookings.
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="col-xl-3 col-md-6">
-                                <div class="booking-category-card">
-                                    <div class="booking-category-head">
-                                        <h5>Daycare + After Hours (6 AM - 11 PM)</h5>
-                                    </div>
-                                    <div class="booking-category-body">
-                                        <ul class="list-group list-group-modern">
-                                            <li th:each="b : ${bookingsDaycareAfterHours}"
-                                                class="list-group-item d-flex justify-content-between align-items-start gap-3">
-                                                <div>
-                                                    <div class="fw-semibold" th:text="${b.serviceType}">Daycare After Hours (6 AM - 11 PM)</div>
-                                                    <div class="text-muted small">
-                                                        <span th:text="${#temporals.format(b.date, 'MM/dd/yy')}">03/01/25</span>
-                                                        • Drop-off at
-                                                        <span th:text="${b.time != null ? #temporals.format(b.time, 'h:mm a') : '—'}">6:00 AM</span>
-                                                    </div>
-                                                    <div class="mt-2">
-                                                        <span class="badge badge-status"
-                                                              th:classappend="${b.status == 'APPROVED'} ? ' bg-success-subtle text-success' :
-                                                              (${b.status == 'CANCELED'} ? ' bg-danger-subtle text-danger' : ' bg-secondary')"
-                                                              th:text="${b.status}">APPROVED</span>
-
-                                                        <span class="badge bg-light text-dark ms-2"
-                                                              th:if="${bookingTotals.containsKey(b.id)}"
-                                                              th:text="${#numbers.formatCurrency(bookingTotals[b.id])}">
-                                                            $0.00
-                                                        </span>
-
-                                                        <span class="badge rounded-pill text-bg-light border"
-                                                              th:if="${b.dogCount > 1}"
-                                                              th:text="${b.dogCount} + ' Dogs'">2</span>
-
-                                                        <span class="badge bg-warning text-dark ms-2"
-                                                              th:if="${b.manualAdjustmentAmount != null and b.manualAdjustmentAmount > 0}"
-                                                              th:text="'Adjusted +' + ${#numbers.formatCurrency(b.manualAdjustmentAmount)}">
-                                                            Adjusted +$0.00
-                                                        </span>
-
-                                                        <span class="badge bg-warning text-dark ms-2"
-                                                              th:if="${b.manualAdjustmentAmount != null and b.manualAdjustmentAmount < 0}"
-                                                              th:text="'Adjusted ' + ${#numbers.formatCurrency(b.manualAdjustmentAmount)}">
-                                                            Adjusted -$0.00
-                                                        </span>
-
-                                                        <div class="small text-muted mt-1"
-                                                             th:if="${b.manualAdjustmentAmount != null and b.manualAdjustmentAmount != 0 and b.manualAdjustmentReason != null and !#strings.isEmpty(b.manualAdjustmentReason)}"
-                                                             th:text="'Reason: ' + ${b.manualAdjustmentReason}">
-                                                            Reason: Late pickup
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div th:if="${b.status == 'APPROVED'}">
-                                                    <form th:action="@{'/booking/cancel/' + ${b.id}}" method="post"
-                                                          class="confirm-cancel">
-                                                        <input type="hidden" th:name="${_csrf.parameterName}"
-                                                               th:value="${_csrf.token}"/>
-                                                        <button class="btn btn-danger-custom btn-sm" type="submit">Cancel</button>
-                                                    </form>
-                                                </div>
-                                            </li>
-                                            <li th:if="${#lists.isEmpty(bookingsDaycareAfterHours)}"
-                                                class="list-group-item text-muted">
-                                                No bookings.
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="col-xl-3 col-md-6">
-                                <div class="booking-category-card">
-                                    <div class="booking-category-head">
-                                        <h5>Boarding</h5>
-                                    </div>
-                                    <div class="booking-category-body">
-                                        <ul class="list-group list-group-modern">
-                                            <li th:each="b : ${bookingsBoarding}"
-                                                class="list-group-item d-flex justify-content-between align-items-start gap-3">
-                                                <div>
-                                                    <div class="fw-semibold" th:text="${b.serviceType}">Boarding</div>
-                                                    <div class="text-muted small">
-                                                        <span th:text="${#temporals.format(b.date, 'MM/dd/yy')}">03/01/25</span>
-                                                        <span th:if="${b.time != null}"> • Drop-off at <span
-                                                                th:text="${#temporals.format(b.time, 'h:mm a')}">6:00 AM</span></span>
-                                                    </div>
-                                                    <div class="mt-2">
-                                                        <span class="badge badge-status"
-                                                              th:classappend="${b.status == 'APPROVED'} ? ' bg-success-subtle text-success' :
-                                                                              (${b.status == 'CANCELED'} ? ' bg-danger-subtle text-danger' : ' bg-secondary')"
-                                                              th:text="${b.status}">APPROVED</span>
-
-                                                        <span class="badge bg-light text-dark ms-2"
-                                                              th:if="${boardingServiceTotals.containsKey(b.id)}"
-                                                              th:text="${#numbers.formatCurrency(boardingServiceTotals[b.id])}">
-                                                            $0.00
-                                                        </span>
-
-                                                        <span class="badge rounded-pill text-bg-light border"
-                                                              th:if="${b.dogCount > 1}"
-                                                              th:text="${b.dogCount} + ' Dogs'">2</span>
-
-                                                        <span class="badge bg-warning text-dark ms-2"
-                                                              th:if="${b.manualAdjustmentAmount != null and b.manualAdjustmentAmount > 0}"
-                                                              th:text="'Adjusted +' + ${#numbers.formatCurrency(b.manualAdjustmentAmount)}">
-                                                            Adjusted +$0.00
-                                                        </span>
-
-                                                        <span class="badge bg-warning text-dark ms-2"
-                                                              th:if="${b.manualAdjustmentAmount != null and b.manualAdjustmentAmount < 0}"
-                                                              th:text="'Adjusted ' + ${#numbers.formatCurrency(b.manualAdjustmentAmount)}">
-                                                            Adjusted -$0.00
-                                                        </span>
-
-                                                        <div class="small text-muted mt-1"
-                                                             th:if="${b.manualAdjustmentAmount != null and b.manualAdjustmentAmount != 0 and b.manualAdjustmentReason != null and !#strings.isEmpty(b.manualAdjustmentReason)}"
-                                                             th:text="'Reason: ' + ${b.manualAdjustmentReason}">
-                                                            Reason: Late pickup
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div th:if="${b.status == 'APPROVED'}">
-                                                    <form th:action="@{'/booking/cancel/' + ${b.id}}"
-                                                          method="post"
-                                                          class="confirm-cancel">
-                                                        <input type="hidden" th:name="${_csrf.parameterName}"
-                                                               th:value="${_csrf.token}"/>
-                                                        <button class="btn btn-danger-custom btn-sm" type="submit">Cancel</button>
-                                                    </form>
-                                                </div>
-                                            </li>
-                                            <li th:if="${#lists.isEmpty(bookingsBoarding)}" class="list-group-item text-muted">
-                                                No bookings.
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
+                            <p class="section-subtitle">
+                                Select a booked day to view or manage
+                                your reservation.
+                            </p>
 
                         </div>
-                    </div>
+
+                        <div class="section-body">
+
+                            <!-- Reuse the existing monthly calendar -->
+                            <section th:replace="~{booking :: monthlyCalendar}">
+                            </section>
+
+                        </div>
+
+                    </section>
+
                 </div>
+
             </div>
 
             <!-- Uploads pane -->
@@ -2055,6 +2274,86 @@
     </div>
 </div>
 
+<!-- Your Bookings - Information Toast -->
+<div class="toast-container position-fixed top-0 start-50
+            translate-middle-x p-3"
+     id="yourBookingsToastContainer">
+
+    <div class="toast text-bg-light"
+         id="yourBookingsToast"
+         role="status"
+         aria-live="polite"
+         aria-atomic="true">
+
+        <div class="toast-header bg-info-subtle text-info-emphasis">
+
+            <strong class="me-auto">
+                Booking Information
+            </strong>
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="toast"
+                    aria-label="Close">
+            </button>
+
+        </div>
+
+        <div class="toast-body">
+            To schedule a new service, please visit the Booking tab.
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Existing calendar booking modal -->
+<div class="modal fade"
+     id="monthlyExistingBookingModal"
+     tabindex="-1"
+     aria-labelledby="monthlyExistingBookingTitle"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered
+                modal-dialog-scrollable">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h2 class="modal-title h5"
+                    id="monthlyExistingBookingTitle">
+                    Existing Booking
+                </h2>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Close">
+                </button>
+
+            </div>
+
+            <div class="modal-body"
+                 id="monthlyExistingBookingBody">
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        data-bs-dismiss="modal">
+                    Keep Booking
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
 <!-- Guided monthly booking modal -->
 <div class="modal fade" id="monthlyBookingModal" tabindex="-1"
      aria-labelledby="monthlyBookingModalTitle" aria-hidden="true">
@@ -2082,45 +2381,161 @@
 
 <!-- New wizard pages. Moved into the existing modal by the monthly wizard script. -->
 <section id="monthlyTimesPanel" hidden>
-    <p class="small text-secondary">Each date starts with the time selected in Booking Details. You can change each one individually.</p>
+    <p class="small text-secondary">
+        Select drop-off time for each day.
+    </p>
     <div id="monthlyTimesList" class="d-grid gap-3"></div>
 </section>
 <section id="monthlyBoardingPanel" hidden>
+
     <div class="row g-3">
-        <div class="col-md-6">
-            <label class="form-label fw-semibold" for="monthlyBoardingCheckout">Checkout date</label>
-            <input class="form-control" id="monthlyBoardingCheckout" type="date" required>
-            <div class="form-text">Select a checkout date after check-in (up to 30 nights).</div>
+
+        <!-- Check-in date -->
+        <div class="col-6">
+
+            <label class="form-label fw-semibold"
+                   for="monthlyBoardingCheckin">
+                Check-in Date
+            </label>
+
+            <input type="date"
+                   class="form-control bg-light"
+                   id="monthlyBoardingCheckin"
+                   readonly>
+
+            <div class="form-text">
+                Selected calendar date
+            </div>
+
         </div>
-        <div class="col-md-6">
-            <label class="form-label fw-semibold" for="monthlyBoardingDogs">Number of dogs</label>
-            <select id="monthlyBoardingDogs" class="form-select">
-                <option value="1">1 dog</option><option value="2">2 dogs</option><option value="3">3 dogs</option>
-                <option value="4">4 dogs</option><option value="5">5 dogs</option>
-            </select>
+
+        <!-- Check-out date -->
+        <div class="col-6">
+
+            <label class="form-label fw-semibold"
+                   for="monthlyBoardingCheckout">
+                Check-out Date
+            </label>
+
+            <input class="form-control"
+                   id="monthlyBoardingCheckout"
+                   type="date"
+                   required>
+
         </div>
+
+        <!-- Boarding duration -->
         <div class="col-12">
-            <label class="form-label fw-semibold" for="monthlyBoardingTime">Drop-off time</label>
-            <select id="monthlyBoardingTime" class="form-select">
-                <option th:each="t : ${dropoffTimes}" th:value="${t}" th:text="${t}">06:00</option>
-            </select>
+
+            <div class="border rounded-3 p-3 bg-light">
+
+                <div class="row align-items-center text-center g-2">
+
+                    <div class="col-4">
+                        <div class="small text-secondary">
+                            Check-in
+                        </div>
+
+                        <strong id="monthlyBoardingCheckinSummary">
+                            —
+                        </strong>
+                    </div>
+
+                    <div class="col-4">
+
+                        <strong id="monthlyBoardingNightCount"
+                                class="fs-5 text-primary">
+                            0 nights
+                        </strong>
+
+                        <div class="text-secondary">
+                            &rarr;
+                        </div>
+
+                    </div>
+
+                    <div class="col-4">
+                        <div class="small text-secondary">
+                            Check-out
+                        </div>
+
+                        <strong id="monthlyBoardingCheckoutSummary">
+                            —
+                        </strong>
+                    </div>
+
+                </div>
+
+            </div>
+
         </div>
+
+        <!-- Number of dogs -->
+        <div class="col-md-6">
+
+            <label class="form-label fw-semibold"
+                   for="monthlyBoardingDogs">
+                Number of Dogs
+            </label>
+
+            <select id="monthlyBoardingDogs"
+                    class="form-select">
+
+                <option value="1">1 dog</option>
+                <option value="2">2 dogs</option>
+                <option value="3">3 dogs</option>
+                <option value="4">4 dogs</option>
+                <option value="5">5 dogs</option>
+
+            </select>
+
+        </div>
+
+        <!-- Drop-off time -->
+        <div class="col-md-6">
+
+            <label class="form-label fw-semibold"
+                   for="monthlyBoardingTime">
+                Drop-off Time
+            </label>
+
+            <select id="monthlyBoardingTime"
+                    class="form-select">
+
+                <option th:each="t : ${dropoffTimes}"
+                        th:value="${t}"
+                        th:text="${t}">
+                    06:00
+                </option>
+
+            </select>
+
+        </div>
+
     </div>
-    <p id="monthlyBoardingFeedback" class="small mt-3 text-secondary" role="status"></p>
+
+    <p id="monthlyBoardingFeedback"
+       class="small mt-3 text-secondary"
+       role="status">
+    </p>
+
 </section>
 <section id="monthlyReviewPanel" hidden>
     <div id="monthlyReviewSummary" class="mb-3"></div>
     <div class="border rounded-3 p-3 bg-light">
         <div class="d-flex justify-content-between align-items-center gap-3">
-            <strong>Estimated service price</strong>
+            <strong>Service price</strong>
             <strong id="monthlyReviewPrice">Calculating…</strong>
         </div>
         <p id="monthlyReviewNote" class="form-text mb-0 mt-2" role="status"></p>
     </div>
-    <p class="small text-secondary mt-3 mb-0">Review all details before selecting Confirm Booking. Booking availability is checked again when you submit.</p>
+    <p class="small text-secondary mt-3 mb-0">
+        Review all details before selecting Confirm Booking.
+    </p>
 </section>
 <form id="monthlyWizardBookingForm" method="post" th:action="@{/booking}" hidden>
     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+    <input name="month" type="hidden" th:value="${displayMonth}">
     <input name="serviceType" type="hidden">
     <input name="date" type="hidden">
     <input name="time" type="hidden">
@@ -2132,14 +2547,22 @@
 </form>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        document.querySelectorAll('form.confirm-cancel').forEach(function (f) {
-            f.addEventListener('submit', function (e) {
-                if (!window.confirm('Cancel this booking? This cannot be undone.')) {
-                    e.preventDefault();
-                }
-            });
-        });
+    document.addEventListener('submit', function (e) {
+
+        const form = e.target;
+
+        if (!form.matches('form.confirm-cancel')) {
+            return;
+        }
+
+        const confirmed = window.confirm(
+            'Are you sure you want to cancel this booking? '
+            + 'This action cannot be undone.'
+        );
+
+        if (!confirmed) {
+            e.preventDefault();
+        }
     });
 </script>
 
@@ -2164,10 +2587,29 @@
         if (!window.bootstrap || !tabs.length) return;
 
         const openFromHash = () => {
-            const hash = window.location.hash;
+
+            let hash = window.location.hash;
+
+            if (!hash) {
+
+                const params = new URLSearchParams(
+                    window.location.search
+                );
+
+                if (params.get('view') === 'your') {
+                    hash = '#pane-your';
+                }
+            }
+
             if (!hash) return;
-            const btn = document.querySelector(`#custTabs [data-bs-target="${hash}"]`);
-            if (btn) bootstrap.Tab.getOrCreateInstance(btn).show();
+
+            const btn = document.querySelector(
+                `#custTabs [data-bs-target="${hash}"]`
+            );
+
+            if (btn) {
+                bootstrap.Tab.getOrCreateInstance(btn).show();
+            }
         };
 
         openFromHash();
@@ -2186,7 +2628,19 @@
 <script>
     // Monthly guided wizard. Kept inline for this iteration; legacy two-week scripts above remain unchanged.
     document.addEventListener('DOMContentLoaded', function () {
-        const calendar = document.querySelector('.monthly-calendar');
+        const calendar = document.querySelector(
+            '#pane-booking .monthly-calendar'
+        );
+
+        const yourBookingsCalendar = document.querySelector(
+            '#pane-your .monthly-calendar'
+        );
+
+        const yourBookingsToastEl = document.getElementById(
+            'yourBookingsToast'
+        );
+
+        let yourBookingsToastTimer = null;
         const modalEl = document.getElementById('monthlyBookingModal');
         const modalBody = document.getElementById('monthlyBookingModalBody');
         const title = document.getElementById('monthlyBookingModalTitle');
@@ -2198,12 +2652,27 @@
         const morePanel = document.getElementById('monthlyMoreDaysPanel');
         const selectedPanel = document.getElementById('monthlySelectedDatesPanel');
         const selectedList = document.getElementById('monthlySelectedDatesList');
+        const selectedDatesTotal =
+            document.getElementById('monthlySelectedDatesTotal');
+
+        const selectedDatesPriceNote =
+            document.getElementById('monthlySelectedDatesPriceNote');
+
+        let selectedDatesQuoteSeq = 0;
         const timesPanel = document.getElementById('monthlyTimesPanel');
         const timesList = document.getElementById('monthlyTimesList');
         const boardingPanel = document.getElementById('monthlyBoardingPanel');
         const reviewPanel = document.getElementById('monthlyReviewPanel');
         const reviewSummary = document.getElementById('monthlyReviewSummary');
         const reviewPrice = document.getElementById('monthlyReviewPrice');
+        const detailsPrice =
+            document.getElementById('monthlyDetailsPrice');
+
+        const detailsPriceNote =
+            document.getElementById('monthlyDetailsPriceNote');
+
+        let detailsQuoteSeq = 0;
+        let prepayCheckSeq = 0;
         const reviewNote = document.getElementById('monthlyReviewNote');
         const bookingForm = document.getElementById('monthlyWizardBookingForm');
         const selectionDone = document.getElementById('monthlyDoneSelectingDates');
@@ -2212,6 +2681,17 @@
         const prepay = document.getElementById('monthlyWantsAdvancePay');
         const prepayContainer = document.getElementById('monthlyPrepayContainer');
         const checkout = document.getElementById('monthlyBoardingCheckout');
+        const checkin =
+            document.getElementById('monthlyBoardingCheckin');
+
+        const checkinSummary =
+            document.getElementById('monthlyBoardingCheckinSummary');
+
+        const checkoutSummary =
+            document.getElementById('monthlyBoardingCheckoutSummary');
+
+        const boardingNightCount =
+            document.getElementById('monthlyBoardingNightCount');
         const boardingTime = document.getElementById('monthlyBoardingTime');
         const boardingDogs = document.getElementById('monthlyBoardingDogs');
         const boardingFeedback = document.getElementById('monthlyBoardingFeedback');
@@ -2221,6 +2701,72 @@
         modalBody.append(servicePanel, detailsPanel, morePanel, timesPanel, boardingPanel, reviewPanel);
         [servicePanel, detailsPanel, morePanel].forEach(el => el.classList.remove('mb-4'));
         const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        const existingBookingModalEl =
+            document.getElementById('monthlyExistingBookingModal');
+
+        const existingBookingBody =
+            document.getElementById('monthlyExistingBookingBody');
+
+        const existingBookingModal =
+            bootstrap.Modal.getOrCreateInstance(existingBookingModalEl);
+        const yourBookingsToast =
+            bootstrap.Toast.getOrCreateInstance(
+                yourBookingsToastEl,
+                {
+                    autohide: false
+                }
+            );
+
+        function showYourBookingsInfo() {
+
+            // Reset the timer on every click.
+            clearTimeout(yourBookingsToastTimer);
+
+            yourBookingsToast.show();
+
+            yourBookingsToastTimer = setTimeout(() => {
+                yourBookingsToast.hide();
+            }, 4000);
+        }
+
+        function showExistingBooking(day, fromYourBookings = false) {
+
+            const template = day.querySelector(
+                '.monthly-existing-booking-template'
+            );
+
+            if (!template) return;
+
+            existingBookingBody.replaceChildren(
+                template.content.cloneNode(true)
+            );
+
+            // Customize cancellation wording for Your Bookings.
+            if (fromYourBookings) {
+                existingBookingBody
+                    .querySelectorAll('.monthly-cancel-message')
+                    .forEach(message => {
+                        message.textContent =
+                            'Would you like to cancel this booking?';
+                    });
+            }
+
+            // Preserve the originating tab after cancellation.
+            existingBookingBody.querySelectorAll('form').forEach(form => {
+
+                const returnTab = document.createElement('input');
+
+                returnTab.type = 'hidden';
+                returnTab.name = 'returnTab';
+                returnTab.value = fromYourBookings
+                    ? 'your'
+                    : 'booking';
+
+                form.append(returnTab);
+            });
+
+            existingBookingModal.show();
+        }
         const state = {step:'service', first:null, service:null, dates:new Set(), times:new Map(),
             more:null, adding:false, closingForSelection:false, quoteOkay:false, quoteSeq:0};
         const isBoarding = () => state.service === 'Boarding';
@@ -2237,6 +2783,27 @@
             if (!state.first || !checkout.value) return 0;
             return Math.round((midnight(checkout.value)-midnight(state.first))/86400000);
         }
+        function updateBoardingSummary() {
+
+            checkin.value = state.first || '';
+
+            const formatStayDate = iso => {
+                return iso ? fmt(iso) : '—';
+            };
+
+            checkinSummary.textContent =
+                formatStayDate(state.first);
+
+            checkoutSummary.textContent =
+                formatStayDate(checkout.value);
+
+            const count = nights();
+
+            boardingNightCount.textContent =
+                count > 0 && count <= 30
+                    ? `${count} ${count === 1 ? 'night' : 'nights'}`
+                    : '—';
+        }
         function updateCalendar() {
             calendar.querySelectorAll('.monthly-day').forEach(day => {
                 const iso=day.dataset.date;
@@ -2246,17 +2813,154 @@
             });
         }
         function renderSelected() {
+
             selectedList.replaceChildren();
+
             sortedDates().forEach(date => {
-                const item=document.createElement('li');
-                item.className='list-group-item d-flex justify-content-between align-items-center';
-                item.textContent=fmt(date);
-                if (date===state.first) {
-                    const tag=document.createElement('span');tag.className='badge text-bg-secondary';tag.textContent='First day';item.append(tag);
-                }
+
+                const item = document.createElement('li');
+
+                item.className =
+                    'list-group-item d-flex justify-content-between align-items-center gap-2';
+
+                const dateLabel = document.createElement('span');
+                dateLabel.textContent = fmt(date);
+
+                const priceLabel = document.createElement('strong');
+
+                priceLabel.className = 'text-nowrap';
+                priceLabel.dataset.quoteDate = date;
+                priceLabel.textContent = '…';
+
+                item.append(dateLabel, priceLabel);
+
                 selectedList.append(item);
             });
-            document.getElementById('monthlySelectedDatesFeedback').textContent = `${state.dates.size} day(s) selected`;
+
+            document.getElementById(
+                'monthlySelectedDatesFeedback'
+            ).textContent =
+                `${state.dates.size} day(s) selected`;
+
+            refreshSelectedDatesPrice();
+        }
+        async function refreshSelectedDatesPrice() {
+
+            if (!state.adding
+                || !state.service
+                || !state.first
+                || isBoarding()) {
+                return;
+            }
+
+            const seq = ++selectedDatesQuoteSeq;
+            const dates = sortedDates();
+
+            selectedDatesTotal.textContent = 'Calculating…';
+            selectedDatesPriceNote.textContent = '';
+
+            const params = new URLSearchParams({
+                serviceType: state.service,
+                date: state.first,
+                time: dropoff.value,
+                dogCount: dogCount.value,
+                boardingNights: '1',
+                wantsAdvancePay: String(
+                    isStandard() && prepay.checked
+                ),
+                multiDay: 'true'
+            });
+
+            dates.forEach(date => {
+                params.append('selectedDates', date);
+            });
+
+            const formatPrice = amount =>
+                Number(amount).toLocaleString('en-US', {
+                    style: 'currency',
+                    currency: 'USD'
+                });
+
+            try {
+
+                const response = await fetch(
+                    '/booking/quote?' + params,
+                    {
+                        headers: {
+                            Accept: 'application/json'
+                        }
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error('Quote unavailable');
+                }
+
+                const data = await response.json();
+
+                // Ignore outdated requests.
+                if (seq !== selectedDatesQuoteSeq
+                    || !state.adding) {
+                    return;
+                }
+
+                const invalid =
+                    /cannot be booked|unavailable on pickup|invalid selected|no dates selected|unknown service/i
+                        .test(data.note || '');
+
+                if (invalid) {
+                    throw new Error(data.note);
+                }
+
+                const prices = data.pricesByDate;
+
+                if (!prices
+                    || data.amount == null
+                    || !Number.isFinite(Number(data.amount))
+                    || dates.some(date =>
+                        prices[date] == null
+                        || !Number.isFinite(Number(prices[date]))
+                    )) {
+                    throw new Error('Invalid quote breakdown');
+                }
+
+                selectedList
+                    .querySelectorAll('[data-quote-date]')
+                    .forEach(label => {
+
+                        const date = label.dataset.quoteDate;
+
+                        label.textContent =
+                            formatPrice(prices[date]);
+                    });
+
+                selectedDatesTotal.textContent =
+                    formatPrice(data.amount);
+
+                selectedDatesPriceNote.textContent =
+                    isStandard() && prepay.checked
+                        ? ''
+                        : 'Estimated regular service prices.';
+
+            } catch (error) {
+
+                if (seq !== selectedDatesQuoteSeq
+                    || !state.adding) {
+                    return;
+                }
+
+                selectedList
+                    .querySelectorAll('[data-quote-date]')
+                    .forEach(label => {
+                        label.textContent = '—';
+                    });
+
+                selectedDatesTotal.textContent = 'Unavailable';
+
+                selectedDatesPriceNote.textContent =
+                    'Unable to calculate pricing for these dates. '
+                    + 'Prices will be checked again during review.';
+            }
         }
         function renderTimes() {
             timesList.replaceChildren();
@@ -2275,20 +2979,43 @@
         }
         function showStep(step) {
             state.step=step;
+
+            // Invalidate previous Booking Details price requests.
+            ++detailsQuoteSeq;
             const steps={service:servicePanel,details:detailsPanel,more:morePanel,times:timesPanel,boarding:boardingPanel,review:reviewPanel};
             Object.entries(steps).forEach(([k,el])=>el.hidden=k!==step);
             const labels={service:'Choose a Service',details:'Booking Details',more:'Book More Days?',times:'Drop-off Times',boarding:'Boarding Details',review:'Review & Confirm'};
-            title.textContent=labels[step];
-            progress.textContent=step==='service'?'Step 1 of 3':step==='details'||step==='boarding'?'Step 2 of 3':step==='more'?'Step 3 of 3':'Final review';
+            title.textContent = labels[step];
+
+// Hide the duplicate heading for the additional-days prompt.
+            title.hidden = step === 'more';
+
+// Display progress only where appropriate.
+            progress.textContent =
+                step === 'service'
+                    ? 'Step 1 of 3'
+                    : step === 'details' || step === 'boarding'
+                        ? 'Step 2 of 3'
+                        : step === 'more'
+                            ? 'Step 3 of 3'
+                            : step === 'times'
+                                ? ''
+                                : 'Final review';
+
+            progress.hidden = step === 'times';
             previous.disabled=step==='service';
             next.hidden=step==='more'; // Yes / No navigate automatically
             next.textContent=step==='review'?'Confirm Booking':step==='times'||step==='boarding'?'Review Booking':'Next';
             next.disabled=step==='service'&&!state.service || step==='review'&&!state.quoteOkay || step==='boarding'&&(nights()<1||nights()>30);
-            if(step==='times')renderTimes();
-            if(step==='review')renderReview();
+            if (step === 'details') refreshDetailsPrice();
+            if (step === 'boarding') updateBoardingSummary();
+            if (step === 'times') renderTimes();
+            if (step === 'review') renderReview();
         }
         function begin(date) {
             state.first=date;state.service=null;state.dates=new Set([date]);state.times=new Map();
+            ++prepayCheckSeq;
+            ++selectedDatesQuoteSeq;
             state.more=null;state.adding=false;state.quoteOkay=false;
             calendar.dataset.multiSelect='false';
             selectedPanel.hidden=true;
@@ -2302,21 +3029,135 @@
         }
         function finishSelection() {
             state.adding=false;calendar.dataset.multiSelect='false';selectedPanel.hidden=true;
+            ++selectedDatesQuoteSeq;
             updateCalendar();showStep('times');modal.show();
         }
         function chooseDate(day) {
-            if (!day || day.classList.contains('past-date')||day.classList.contains('outside-month'))return;
-            const date=day.dataset.date;
-            if(state.adding){
-                if(date!==state.first){
-                    if(state.dates.has(date)){state.dates.delete(date);state.times.delete(date);}
-                    else state.dates.add(date);
-                }
-                updateCalendar();renderSelected();return;
+            if (!day
+                || day.classList.contains('past-date')
+                || day.classList.contains('outside-month')) {
+                return;
             }
+
+            const date = day.dataset.date;
+
+            const hasBooking = day.querySelector(
+                '.monthly-existing-booking-template'
+            ) !== null;
+
+            // Additional booking date selection.
+            if (state.adding) {
+
+                if (hasBooking) {
+                    document.getElementById(
+                        'monthlySelectedDatesFeedback'
+                    ).textContent =
+                        'You already have a service booked for this day.';
+
+                    return;
+                }
+
+                if (date !== state.first) {
+                    if (state.dates.has(date)) {
+                        state.dates.delete(date);
+                        state.times.delete(date);
+                    } else {
+                        state.dates.add(date);
+                    }
+                }
+
+                updateCalendar();
+                renderSelected();
+                return;
+            }
+
+            // Open existing booking instead of starting a new booking.
+            if (hasBooking) {
+                showExistingBooking(day);
+                return;
+            }
+
+            // Available date: begin normal booking flow.
             begin(date);
         }
         calendar.addEventListener('click',e=>chooseDate(e.target.closest('.monthly-day')));
+        // ==========================================
+// Your Bookings - Reservation Management
+// ==========================================
+
+        function chooseYourBookingsDate(day) {
+
+            if (!day
+                || day.classList.contains('past-date')
+                || day.classList.contains('outside-month')) {
+                return;
+            }
+
+            const hasBooking = day.querySelector(
+                '.monthly-existing-booking-template'
+            ) !== null;
+
+            if (!hasBooking) {
+
+                showYourBookingsInfo();
+
+                return;
+            }
+
+            // Hide the informational toast before opening
+            // the existing booking modal.
+            clearTimeout(yourBookingsToastTimer);
+            yourBookingsToast.hide();
+
+            showExistingBooking(day, true);
+        }
+
+        if (yourBookingsCalendar) {
+
+            yourBookingsCalendar.addEventListener('click', e => {
+
+                chooseYourBookingsDate(
+                    e.target.closest('.monthly-day')
+                );
+            });
+
+            yourBookingsCalendar.addEventListener('keydown', e => {
+
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+
+                const day = e.target.closest('.monthly-day');
+
+                if (!day || day.getAttribute('role') !== 'button') {
+                    return;
+                }
+
+                e.preventDefault();
+
+                chooseYourBookingsDate(day);
+            });
+
+            // Keep Your Bookings active when navigating months.
+            yourBookingsCalendar
+                .querySelectorAll('.monthly-calendar-header a')
+                .forEach(link => {
+                    link.hash = 'pane-your';
+                });
+
+            // Remove the booking-action cursor from unbooked dates.
+            yourBookingsCalendar
+                .querySelectorAll('.monthly-day')
+                .forEach(day => {
+
+                    const hasBooking = day.querySelector(
+                        '.monthly-existing-booking-template'
+                    ) !== null;
+
+                    day.classList.toggle(
+                        'management-unbooked',
+                        !hasBooking
+                    );
+                });
+        }
         calendar.addEventListener('keydown',e=>{
             if(e.key!=='Enter'&&e.key!==' ')return;
             const day=e.target.closest('.monthly-day');if(!day||day.getAttribute('role')!=='button')return;
@@ -2332,24 +3173,191 @@
                 next.disabled=false;
             });
         });
-        document.getElementById('monthlyServiceClose').addEventListener('click',()=>modal.hide());
         function setDetails() {
             document.getElementById('monthlyDetailsService').textContent=state.service;
             document.getElementById('monthlyDetailsDate').textContent=fmt(state.first);
             prepayContainer.hidden=!isStandard();prepay.disabled=!isStandard();
             if(!isStandard())prepay.checked=false;
         }
-        async function verifyPrepay() {
-            if(!isStandard())return;
+        async function refreshDetailsPrice() {
+
+            if (state.step !== 'details'
+                || !state.service
+                || !state.first
+                || isBoarding()) {
+                return;
+            }
+
+            const seq = ++detailsQuoteSeq;
+
+            detailsPrice.textContent = 'Calculating…';
+            detailsPriceNote.textContent = '';
+
+            const params = new URLSearchParams({
+                serviceType: state.service,
+                date: state.first,
+                time: dropoff.value,
+                dogCount: dogCount.value,
+                boardingNights: '1',
+                wantsAdvancePay: String(isStandard() && prepay.checked),
+                multiDay: 'false'
+            });
+
             try {
-                prepay.disabled=true;
-                document.getElementById('monthlyPrepayMessage').textContent='Checking advance-pay eligibility…';
-                const r=await fetch('/booking/week-paid?date='+encodeURIComponent(state.first),{headers:{Accept:'application/json'}});
-                if(!r.ok)throw Error('Unable to check prepay eligibility');
-                const data=await r.json();
-                prepay.disabled=false; // The server checks eligibility separately for each selected date/week.
-                document.getElementById('monthlyPrepayMessage').textContent=data.weekPaid?'This date is in an already-paid week. Other selected weeks may still qualify for advance-pay pricing.':data.advanceEligible?'Advance-pay discounts are applied only to eligible dates.':'This date is not advance-pay eligible; other selected dates may qualify.';
-            }catch(e){prepay.checked=false;prepay.disabled=true;document.getElementById('monthlyPrepayMessage').textContent='Advance-pay eligibility could not be checked.';}
+
+                const response = await fetch(
+                    '/booking/quote?' + params,
+                    {
+                        headers: {
+                            Accept: 'application/json'
+                        }
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error('Quote unavailable');
+                }
+
+                const data = await response.json();
+
+                // Ignore outdated responses.
+                if (seq !== detailsQuoteSeq
+                    || state.step !== 'details') {
+                    return;
+                }
+
+                const amount = Number(data.amount);
+
+                if (!Number.isFinite(amount)) {
+                    throw new Error('Invalid quote');
+                }
+
+                const invalid =
+                    /cannot be booked|unavailable on pickup|invalid selected|no dates selected|unknown service/i
+                        .test(data.note || '');
+
+                if (invalid) {
+                    detailsPrice.textContent = 'Unavailable';
+                    detailsPriceNote.textContent = data.note;
+                    return;
+                }
+
+                detailsPrice.textContent =
+                    amount.toLocaleString('en-US', {
+                        style: 'currency',
+                        currency: 'USD'
+                    });
+
+                if (data.wantsAdvancePayApplied) {
+
+                    detailsPriceNote.textContent =
+                        'Advance-pay price for this date.';
+
+                } else if (isStandard()
+                    && prepay.checked
+                    && data.weekAlreadyPaid) {
+
+                    detailsPriceNote.textContent =
+                        'Regular price applies because this week has already been paid.';
+
+                } else if (isStandard()
+                    && prepay.checked
+                    && !data.advanceEligible) {
+
+                    detailsPriceNote.textContent =
+                        'This date is not eligible for advance-pay pricing.';
+
+                } else {
+
+                    detailsPriceNote.textContent =
+                        'Regular service price for this date.';
+                }
+
+            } catch (error) {
+
+                if (seq !== detailsQuoteSeq
+                    || state.step !== 'details') {
+                    return;
+                }
+
+                detailsPrice.textContent = 'Unavailable';
+
+                detailsPriceNote.textContent =
+                    'Unable to calculate pricing. The price will be checked again during review.';
+            }
+        }
+        // Refresh Booking Details pricing when selections change.
+        dogCount.addEventListener('change', refreshDetailsPrice);
+
+        prepay.addEventListener('change', refreshDetailsPrice);
+
+        dropoff.addEventListener('change', refreshDetailsPrice);
+        async function verifyPrepay() {
+
+            if (!isStandard()) return;
+
+            const seq = ++prepayCheckSeq;
+            const requestedDate = state.first;
+            const requestedService = state.service;
+
+            const message =
+                document.getElementById('monthlyPrepayMessage');
+
+            const isCurrentRequest = () =>
+                seq === prepayCheckSeq
+                && state.first === requestedDate
+                && state.service === requestedService;
+
+            try {
+
+                prepay.disabled = true;
+
+                message.textContent =
+                    'Checking advance-pay eligibility…';
+
+                const response = await fetch(
+                    '/booking/week-paid?date='
+                    + encodeURIComponent(requestedDate),
+                    {
+                        headers: {
+                            Accept: 'application/json'
+                        }
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error(
+                        'Unable to check prepay eligibility'
+                    );
+                }
+
+                const data = await response.json();
+
+                if (!isCurrentRequest()) return;
+
+                // Other selected dates may still be eligible.
+                prepay.disabled = false;
+
+                message.textContent = data.weekPaid
+                    ? 'This date is in an already-paid week. Bookings made after payment are regular price.'
+                    : data.advanceEligible
+                        ? ''
+                        : 'This date is not advance-pay eligible; other selected dates may qualify.';
+
+                refreshDetailsPrice();
+
+            } catch (error) {
+
+                if (!isCurrentRequest()) return;
+
+                prepay.checked = false;
+                prepay.disabled = true;
+
+                message.textContent =
+                    'Advance-pay eligibility could not be checked.';
+
+                refreshDetailsPrice();
+            }
         }
         function beginAdding() {
             state.more='yes';state.adding=true;calendar.dataset.multiSelect='true';
@@ -2363,12 +3371,40 @@
             state.more='no';state.dates=new Set([state.first]);state.times=new Map().set(state.first, dropoff.value);updateCalendar();showStep('review');
         });
         selectionDone.addEventListener('click',()=>{if(state.adding)finishSelection();});
-        checkout.addEventListener('change',()=>{
-            const count=nights();boardingFeedback.textContent=count>30?'A boarding stay may not exceed 30 nights.':count<=0?'Checkout must be after check-in.':`${count} night(s)`;
-            next.disabled=count<1||count>30;
+        checkout.addEventListener('change', () => {
+
+            updateBoardingSummary();
+
+            const count = nights();
+
+            if (!checkout.value) {
+
+                boardingFeedback.textContent =
+                    'Please select a check-out date.';
+
+            } else if (count > 30) {
+
+                boardingFeedback.textContent =
+                    'A boarding stay may not exceed 30 nights.';
+
+            } else if (count <= 0) {
+
+                boardingFeedback.textContent =
+                    'Check-out must be after check-in.';
+
+            } else {
+
+                boardingFeedback.textContent = '';
+            }
+
+            next.disabled = count < 1 || count > 30;
         });
         function populateForm() {
             const val=(name,value)=>bookingForm.elements.namedItem(name).value=String(value);
+            const displayedMonth = new URLSearchParams(window.location.search).get('month');
+            if (displayedMonth) {
+                val('month', displayedMonth);
+            }
             val('serviceType',state.service);val('date',state.first);
             val('time',isBoarding()?boardingTime.value:(state.times.get(state.first)||dropoff.value));
             val('dogCount',isBoarding()?boardingDogs.value:dogCount.value);
@@ -2389,7 +3425,13 @@
             state.quoteOkay=false;next.disabled=true;reviewPrice.textContent='Calculating…';reviewNote.textContent='';
             reviewSummary.replaceChildren();
             const service=document.createElement('p');service.className='fw-semibold';service.textContent=state.service+' · '+(isBoarding()?boardingDogs.value:dogCount.value)+' dog(s)';reviewSummary.append(service);
-            const dates=isBoarding()?[`${fmt(state.first)} → ${checkout.value} (${nights()} nights)`]:sortedDates().map(d=>`${fmt(d)} — ${state.times.get(d)||dropoff.value}`);
+            const dates = isBoarding()
+                ? [
+                    `${fmt(state.first)} → ${fmt(checkout.value)} (${nights()} ${nights() === 1 ? 'night' : 'nights'})`
+                ]
+                : sortedDates().map(
+                    d => `${fmt(d)} — ${state.times.get(d) || dropoff.value}`
+                );
             const ul=document.createElement('ul');ul.className='list-group';
             dates.forEach(line=>{const li=document.createElement('li');li.className='list-group-item';li.textContent=line;ul.append(li);});reviewSummary.append(ul);
             populateForm();
@@ -2404,7 +3446,13 @@
                 const data=await response.json();if(seq!==state.quoteSeq||state.step!=='review')return;
                 if(!Number.isFinite(Number(data.amount)))throw Error('Invalid quote');
                 reviewPrice.textContent=Number(data.amount).toLocaleString('en-US',{style:'currency',currency:'USD'});
-                reviewNote.textContent=(data.note||'')+(isBoarding()?' Service-only estimate; billing totals may differ.':'');
+                const quoteNote = (data.note || '').trim();
+
+                // Suppress unnecessary internal pricing descriptions.
+                reviewNote.textContent =
+                    quoteNote === 'Daycare immediate preview'
+                        ? ''
+                        : quoteNote;
                 // Business-rule note may indicate a service is prohibited.
                 const invalid=/cannot be booked|unavailable on pickup|invalid selected|no dates selected|unknown service/i.test(data.note||'');
                 state.quoteOkay=!invalid;next.disabled=invalid;
