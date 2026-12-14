@@ -168,6 +168,10 @@ public class AdminController {
         List<User> employeeUsers = allUsersSorted.stream()
                 .filter(user -> "EMPLOYEE".equalsIgnoreCase(user.getRole()))
                 .collect(Collectors.toList());
+        // --- Groomer accounts
+        List<User> groomerUsers = allUsersSorted.stream()
+                .filter(user -> "GROOMER".equalsIgnoreCase(user.getRole()))
+                .collect(Collectors.toList());
 
         // --- Uploads tab data
         List<User> usersForUploads;
@@ -241,6 +245,7 @@ public class AdminController {
         model.addAttribute("evaluationByUserId", evaluationByUserId);
         model.addAttribute("staffUsers", staffUsers);
         model.addAttribute("employeeUsers", employeeUsers);
+        model.addAttribute("groomerUsers", groomerUsers);
         // --- Employee time tracking
         List<EmployeeTimeEntry> employeeTimeEntries =
                 employeeTimeEntryRepository.findAllByOrderByClockInDesc();
@@ -403,6 +408,205 @@ public class AdminController {
         return "redirect:/admin";
     }
 
+    @PostMapping("/create-groomer")
+    public String createGroomer(@RequestParam String fullName,
+                                @RequestParam String email,
+                                @RequestParam String password,
+                                RedirectAttributes ra) {
+
+        String name = fullName == null ? "" : fullName.trim();
+
+        String username = email == null
+                ? ""
+                : email.trim().toLowerCase(Locale.ROOT);
+
+        if (name.isBlank() || username.isBlank()
+                || password == null || password.isBlank()) {
+
+            ra.addFlashAttribute(
+                    "groomerError",
+                    "All groomer fields are required."
+            );
+
+            return "redirect:/admin#groomerAccountsSection";
+        }
+
+        if (name.length() > 255 || username.length() > 255) {
+
+            ra.addFlashAttribute(
+                    "groomerError",
+                    "Groomer name or email is too long."
+            );
+
+            return "redirect:/admin#groomerAccountsSection";
+        }
+
+        if (!username.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+
+            ra.addFlashAttribute(
+                    "groomerError",
+                    "Enter a valid email address."
+            );
+
+            return "redirect:/admin#groomerAccountsSection";
+        }
+
+        if (password.getBytes(
+                java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+
+            ra.addFlashAttribute(
+                    "groomerError",
+                    "Password exceeds the supported length."
+            );
+
+            return "redirect:/admin#groomerAccountsSection";
+        }
+
+        if (userRepository.findByUsername(username).isPresent()) {
+
+            ra.addFlashAttribute(
+                    "groomerError",
+                    "An account with this email already exists."
+            );
+
+            return "redirect:/admin#groomerAccountsSection";
+        }
+
+        User groomer = new User();
+
+        groomer.setFullName(name);
+        groomer.setUsername(username);
+        groomer.setPassword(passwordEncoder.encode(password));
+        groomer.setRole("GROOMER");
+        groomer.setEnabled(true);
+
+        userRepository.save(groomer);
+
+        ra.addFlashAttribute(
+                "groomerSuccess",
+                "Groomer account created successfully."
+        );
+
+        return "redirect:/admin#groomerAccountsSection";
+    }
+    @PostMapping("/groomers/{id}/name")
+    public String updateGroomerName(@PathVariable Long id,
+                                    @RequestParam String fullName,
+                                    RedirectAttributes ra) {
+
+        User groomer = userRepository.findById(id).orElse(null);
+
+        if (groomer == null
+                || !"GROOMER".equals(groomer.getRole())) {
+
+            ra.addFlashAttribute(
+                    "groomerError",
+                    "Groomer not found."
+            );
+
+            return "redirect:/admin#groomerAccountsSection";
+        }
+
+        String name = fullName == null ? "" : fullName.trim();
+
+        if (name.isBlank() || name.length() > 255) {
+
+            ra.addFlashAttribute(
+                    "groomerError",
+                    "Enter a valid groomer name (1–255 characters)."
+            );
+
+            return "redirect:/admin#groomerAccountsSection";
+        }
+
+        groomer.setFullName(name);
+        userRepository.save(groomer);
+
+        ra.addFlashAttribute(
+                "groomerSuccess",
+                "Groomer name updated successfully."
+        );
+
+        return "redirect:/admin#groomerAccountsSection";
+    }
+    @PostMapping("/groomers/{id}/password")
+    public String changeGroomerPassword(@PathVariable Long id,
+                                        @RequestParam String password,
+                                        RedirectAttributes ra) {
+
+        User groomer = userRepository.findById(id).orElse(null);
+
+        if (groomer == null
+                || !"GROOMER".equals(groomer.getRole())) {
+
+            ra.addFlashAttribute(
+                    "groomerError",
+                    "Groomer not found."
+            );
+
+            return "redirect:/admin#groomerAccountsSection";
+        }
+
+        if (password == null || password.isBlank()) {
+
+            ra.addFlashAttribute(
+                    "groomerError",
+                    "Password cannot be blank."
+            );
+
+            return "redirect:/admin#groomerAccountsSection";
+        }
+
+        if (password.getBytes(
+                java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+
+            ra.addFlashAttribute(
+                    "groomerError",
+                    "Password exceeds the supported length."
+            );
+
+            return "redirect:/admin#groomerAccountsSection";
+        }
+
+        groomer.setPassword(passwordEncoder.encode(password));
+        userRepository.save(groomer);
+
+        ra.addFlashAttribute(
+                "groomerSuccess",
+                "Groomer password updated successfully."
+        );
+
+        return "redirect:/admin#groomerAccountsSection";
+    }
+    @PostMapping("/groomers/{id}/toggle")
+    public String toggleGroomer(@PathVariable Long id,
+                                RedirectAttributes ra) {
+
+        User groomer = userRepository.findById(id).orElse(null);
+
+        if (groomer == null
+                || !"GROOMER".equals(groomer.getRole())) {
+
+            ra.addFlashAttribute(
+                    "groomerError",
+                    "Groomer not found."
+            );
+
+            return "redirect:/admin#groomerAccountsSection";
+        }
+
+        groomer.setEnabled(!groomer.isEnabled());
+        userRepository.save(groomer);
+
+        ra.addFlashAttribute(
+                "groomerSuccess",
+                groomer.isEnabled()
+                        ? "Groomer account enabled."
+                        : "Groomer account disabled."
+        );
+
+        return "redirect:/admin#groomerAccountsSection";
+    }
 
     @PostMapping("/create-employee")
     public String createEmployee(@RequestParam String fullName,

@@ -743,8 +743,15 @@ function setWeekStartFromDate(d) {
 }
 
 function updateBookingDateDisplay() {
+
     const el = document.getElementById('bookingDateDisplay');
-    if (el) el.textContent = currentBookingDate.toDateString();
+    const container = document.getElementById('bookingServiceGroups');
+
+    if (!el || !container) {
+        return;
+    }
+
+    el.textContent = currentBookingDate.toDateString();
 
     fetchBookings();
     fetchCapacityRibbonFor(currentBookingDate);

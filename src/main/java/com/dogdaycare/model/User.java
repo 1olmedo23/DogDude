@@ -23,7 +23,7 @@ public class User {
     private String password;
 
     @Column(nullable = false)
-    private String role; // "CUSTOMER" or "ADMIN"
+    private String role; // ADMIM, CUSTOMER, EMPLOYEE, GROOMER
 
     @Column(nullable = false)
     private boolean enabled = true; // Can be disabled if no longer a returning customer

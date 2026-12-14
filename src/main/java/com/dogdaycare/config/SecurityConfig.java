@@ -61,6 +61,10 @@ public class SecurityConfig {
                         // Employee area
                         .requestMatchers("/employee", "/employee/**").hasAnyRole("EMPLOYEE", "ADMIN")
 
+                        // Groomer area
+                        .requestMatchers("/groomer", "/groomer/**")
+                        .hasAnyRole("GROOMER", "ADMIN")
+
                         // Customer area
                         .requestMatchers("/booking", "/booking/**").hasRole("CUSTOMER")
                         .requestMatchers("/uploads/**").hasRole("CUSTOMER")

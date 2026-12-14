@@ -1,0 +1,125 @@
+/* ===============================
+   Groomer Dashboard
+   =============================== */
+
+body.page-groomer {
+    background: #f8fafc;
+}
+
+/* Dashboard container */
+
+.page-groomer .groomer-shell {
+    width: min(96vw, 1600px);
+    margin: 0 auto;
+}
+
+/* Header */
+
+.page-groomer .groomer-header {
+    padding: 0.5rem 0;
+}
+
+.page-groomer .groomer-header h1 {
+    font-size: clamp(1.8rem, 3vw, 2.5rem);
+    font-weight: 700;
+    color: #0f172a;
+}
+
+/* Summary cards */
+
+.page-groomer .groomer-summary-card {
+    height: 100%;
+    padding: 1.25rem;
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 1rem;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+}
+
+.page-groomer .groomer-summary-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #64748b;
+}
+
+.page-groomer .groomer-summary-value {
+    margin-top: 0.4rem;
+    font-size: 2rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+/* Dashboard tabs */
+
+.page-groomer .groomer-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+}
+
+.page-groomer .groomer-tabs .nav-link {
+    font-weight: 600;
+    white-space: nowrap;
+    color: #64748b;
+}
+
+.page-groomer .groomer-tabs .nav-link.active {
+    color: #0d6efd;
+}
+
+/* Content panels */
+
+.page-groomer .groomer-panel {
+    padding: clamp(1rem, 3vw, 2rem);
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 1rem;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+}
+
+.page-groomer .groomer-panel h2 {
+    margin-bottom: 1.25rem;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+/* Empty states */
+
+.page-groomer .groomer-empty-state {
+    padding: 2rem 1rem;
+    text-align: center;
+    color: #64748b;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 0.75rem;
+}
+
+/* Mobile */
+
+@media (max-width: 767.98px) {
+
+    .page-groomer .groomer-shell {
+        width: 94vw;
+    }
+
+    .page-groomer .groomer-summary-card {
+        padding: 1rem;
+    }
+
+    .page-groomer .groomer-summary-value {
+        font-size: 1.6rem;
+    }
+
+    .page-groomer .groomer-tabs .nav-link {
+        padding: 0.65rem 0.85rem;
+        font-size: 0.9rem;
+    }
+
+    .page-groomer .groomer-panel {
+        padding: 1rem;
+    }
+
+    .page-groomer .groomer-panel h2 {
+        font-size: 1.25rem;
+    }
+}

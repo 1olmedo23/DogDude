@@ -28,13 +28,28 @@
                     <li class="nav-item" sec:authorize="isAnonymous() or hasRole('ADMIN')">
                         <a class="nav-link" th:href="@{/services}" th:classappend="${activePage == 'services'} ? 'active'">Services</a>
                     </li>
-                    <!-- Grooming -->
-                    <li class="nav-item" sec:authorize="isAnonymous() or hasRole('ADMIN')">
+                    <!-- Public Grooming -->
+                    <li class="nav-item"
+                        sec:authorize="isAnonymous() or hasRole('ADMIN')">
+
                         <a class="nav-link"
                            th:href="@{/grooming}"
                            th:classappend="${activePage == 'grooming'} ? 'active'">
                             Grooming
                         </a>
+
+                    </li>
+
+                    <!-- Customer Grooming -->
+                    <li class="nav-item"
+                        sec:authorize="hasRole('CUSTOMER')">
+
+                        <a class="nav-link"
+                           th:href="@{/booking/grooming}"
+                           th:classappend="${activePage == 'customer-grooming'} ? 'active'">
+                            Grooming
+                        </a>
+
                     </li>
 
                     <!-- Business Practices -->
@@ -62,6 +77,19 @@
                     <!-- ========== ROLE SHORTCUTS ========== -->
                     <li class="nav-item" sec:authorize="hasRole('ADMIN')">
                         <a class="nav-link" th:href="@{/admin}">Admin Dashboard</a>
+                    </li>
+                    <!-- Groomer dashboard -->
+                    <li class="nav-item"
+                        sec:authorize="hasAnyRole('GROOMER', 'ADMIN')">
+
+                        <a class="nav-link"
+                           th:href="@{/groomer}"
+                           th:classappend="${activePage == 'groomer'} ? 'active'">
+
+                            Groomer Dashboard
+
+                        </a>
+
                     </li>
 
                     <!-- Customer dashboard navigation -->

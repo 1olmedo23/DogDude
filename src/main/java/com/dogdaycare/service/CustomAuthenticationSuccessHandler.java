@@ -15,9 +15,15 @@ import java.util.Set;
 public class CustomAuthenticationSuccessHandler implements AuthenticationSuccessHandler {
 
     @Override
-    public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
-                                        Authentication authentication) throws IOException, ServletException {
-        Set<String> roles = AuthorityUtils.authorityListToSet(authentication.getAuthorities());
+    public void onAuthenticationSuccess(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            Authentication authentication
+    ) throws IOException, ServletException {
+
+        Set<String> roles = AuthorityUtils.authorityListToSet(
+                authentication.getAuthorities()
+        );
 
         if (roles.contains("ROLE_ADMIN")) {
             response.sendRedirect("/admin");
@@ -25,6 +31,8 @@ public class CustomAuthenticationSuccessHandler implements AuthenticationSuccess
             response.sendRedirect("/booking");
         } else if (roles.contains("ROLE_EMPLOYEE")) {
             response.sendRedirect("/employee");
+        } else if (roles.contains("ROLE_GROOMER")) {
+            response.sendRedirect("/groomer");
         } else {
             response.sendRedirect("/");
         }

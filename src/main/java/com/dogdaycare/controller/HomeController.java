@@ -11,17 +11,28 @@ public class HomeController {
 
     @GetMapping("/")
     public String home(Authentication auth, Model model) {
-        // If authenticated, route to the appropriate dashboard and avoid landing page.
-        if (auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)) {
+
+        // Route authenticated users to their dashboards.
+        if (auth != null
+                && auth.isAuthenticated()
+                && !(auth instanceof AnonymousAuthenticationToken)) {
+
             var roles = auth.getAuthorities().toString();
+
             if (roles.contains("ROLE_ADMIN")) {
                 return "redirect:/admin";
             }
+
             if (roles.contains("ROLE_CUSTOMER")) {
                 return "redirect:/booking";
             }
+
+            if (roles.contains("ROLE_GROOMER")) {
+                return "redirect:/groomer";
+            }
         }
-        // Anonymous users see landing with the Home tab highlighted.
+
+        // Anonymous users see the public landing page.
         model.addAttribute("activePage", "home");
         return "landing";
     }

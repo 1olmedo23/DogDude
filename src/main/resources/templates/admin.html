@@ -54,6 +54,12 @@
                     Uploads
                 </button>
             </li>
+            <!-- Groomer Dashboard -->
+            <li class="nav-item">
+                <a class="nav-link" th:href="@{/groomer}">
+                    Grooming
+                </a>
+            </li>
         </ul>
 
         <form th:action="@{/logout}" method="post" class="d-inline ms-auto">
@@ -411,6 +417,293 @@
                 </div>
 
             </div>
+            <!-- Groomer Accounts -->
+            <div id="groomerAccountsSection"
+                 class="mt-5"
+                 style="scroll-margin-top: 90px;">
+
+                <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-3 mb-3">
+
+                    <h4 class="fw-semibold mb-0">Groomer Accounts</h4>
+
+                    <button type="button"
+                            class="btn btn-custom btn-sm"
+                            data-bs-toggle="modal"
+                            data-bs-target="#createGroomerModal">
+                        + Create Groomer
+                    </button>
+
+                </div>
+
+                <div class="alert alert-success"
+                     th:if="${groomerSuccess}"
+                     th:text="${groomerSuccess}">
+                </div>
+
+                <div class="alert alert-danger"
+                     th:if="${groomerError}"
+                     th:text="${groomerError}">
+                </div>
+
+                <div class="card shadow-sm">
+
+                    <div class="card-body">
+
+                        <div class="table-responsive table-wrap">
+
+                            <table class="table table-striped align-middle mb-0">
+
+                                <thead>
+                                <tr>
+                                    <th>Full Name</th>
+                                    <th>Email</th>
+                                    <th>Status</th>
+                                    <th>Change Password</th>
+                                    <th>Action</th>
+                                </tr>
+                                </thead>
+
+                                <tbody>
+
+                                <tr th:each="groomer : ${groomerUsers}">
+
+                                    <!-- Full Name -->
+                                    <td>
+                                        <form th:action="@{'/admin/groomers/' + ${groomer.id} + '/name'}"
+                                              method="post"
+                                              class="d-flex align-items-center gap-2">
+
+                                            <input type="hidden"
+                                                   th:name="${_csrf.parameterName}"
+                                                   th:value="${_csrf.token}"/>
+
+                                            <input type="text"
+                                                   name="fullName"
+                                                   class="form-control form-control-sm"
+                                                   th:value="${groomer.fullName}"
+                                                   maxlength="255"
+                                                   aria-label="Groomer full name"
+                                                   required>
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-primary">
+                                                Save
+                                            </button>
+
+                                        </form>
+                                    </td>
+
+                                    <!-- Email -->
+                                    <td th:text="${groomer.username}">
+                                        groomer@example.com
+                                    </td>
+
+                                    <!-- Status -->
+                                    <td>
+                            <span class="badge"
+                                  th:classappend="${groomer.enabled
+                                      ? 'text-bg-success'
+                                      : 'text-bg-secondary'}"
+                                  th:text="${groomer.enabled
+                                      ? 'Active'
+                                      : 'Inactive'}">
+                                Active
+                            </span>
+                                    </td>
+
+                                    <!-- Change Password -->
+                                    <td>
+                                        <form th:action="@{'/admin/groomers/' + ${groomer.id} + '/password'}"
+                                              method="post"
+                                              class="d-flex align-items-center gap-2 flex-wrap"
+                                              onsubmit="return confirm('Change password for this groomer?');">
+
+                                            <input type="hidden"
+                                                   th:name="${_csrf.parameterName}"
+                                                   th:value="${_csrf.token}"/>
+
+                                            <input type="password"
+                                                   name="password"
+                                                   class="form-control form-control-sm admin-password-input"
+                                                   style="width: 180px;"
+                                                   placeholder="New password"
+                                                   aria-label="New groomer password"
+                                                   autocomplete="new-password"
+                                                   required>
+
+                                            <div class="form-check">
+                                                <label class="form-check-label small">
+                                                    <input class="form-check-input admin-password-toggle"
+                                                           type="checkbox">
+                                                    Show
+                                                </label>
+                                            </div>
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-primary">
+                                                Change
+                                            </button>
+
+                                        </form>
+                                    </td>
+
+                                    <!-- Enable / Disable -->
+                                    <td>
+                                        <form th:action="@{'/admin/groomers/' + ${groomer.id} + '/toggle'}"
+                                              method="post"
+                                              onsubmit="return confirm('Change this groomer account status?');">
+
+                                            <input type="hidden"
+                                                   th:name="${_csrf.parameterName}"
+                                                   th:value="${_csrf.token}"/>
+
+                                            <button type="submit"
+                                                    class="btn btn-sm"
+                                                    th:classappend="${groomer.enabled
+                                            ? 'btn-warning'
+                                            : 'btn-outline-success'}"
+                                                    th:text="${groomer.enabled
+                                            ? 'Disable'
+                                            : 'Enable'}">
+                                                Disable
+                                            </button>
+
+                                        </form>
+                                    </td>
+
+                                </tr>
+
+                                <!-- No groomers -->
+                                <tr th:if="${#lists.isEmpty(groomerUsers)}">
+                                    <td colspan="5" class="text-muted py-3">
+                                        No groomer accounts found.
+                                    </td>
+                                </tr>
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+            <!-- End Groomer Accounts -->
+            <!-- Create Groomer Modal -->
+            <div class="modal fade"
+                 id="createGroomerModal"
+                 tabindex="-1"
+                 aria-labelledby="createGroomerModalLabel"
+                 aria-hidden="true">
+
+                <div class="modal-dialog modal-dialog-centered">
+
+                    <div class="modal-content">
+
+                        <div class="modal-header">
+
+                            <h5 class="modal-title"
+                                id="createGroomerModalLabel">
+                                Create Groomer
+                            </h5>
+
+                            <button type="button"
+                                    class="btn-close"
+                                    data-bs-dismiss="modal"
+                                    aria-label="Close">
+                            </button>
+
+                        </div>
+
+                        <form method="post"
+                              th:action="@{/admin/create-groomer}">
+
+                            <input type="hidden"
+                                   th:name="${_csrf.parameterName}"
+                                   th:value="${_csrf.token}"/>
+
+                            <div class="modal-body">
+
+                                <div class="mb-3">
+
+                                    <label for="groomerName"
+                                           class="form-label">
+                                        Full Name
+                                    </label>
+
+                                    <input type="text"
+                                           class="form-control"
+                                           id="groomerName"
+                                           name="fullName"
+                                           maxlength="255"
+                                           autocomplete="name"
+                                           required>
+
+                                </div>
+
+                                <div class="mb-3">
+
+                                    <label for="groomerEmail"
+                                           class="form-label">
+                                        Email
+                                    </label>
+
+                                    <input type="email"
+                                           class="form-control"
+                                           id="groomerEmail"
+                                           name="email"
+                                           maxlength="255"
+                                           autocomplete="off"
+                                           required>
+
+                                </div>
+
+                                <div class="mb-3">
+
+                                    <label for="groomerPassword"
+                                           class="form-label">
+                                        Password
+                                    </label>
+
+                                    <input type="password"
+                                           class="form-control"
+                                           id="groomerPassword"
+                                           name="password"
+                                           autocomplete="new-password"
+                                           required>
+
+                                </div>
+
+                            </div>
+
+                            <div class="modal-footer">
+
+                                <button type="button"
+                                        class="btn btn-outline-secondary"
+                                        data-bs-dismiss="modal">
+                                    Cancel
+                                </button>
+
+                                <button type="submit"
+                                        class="btn btn-custom">
+                                    Create Groomer
+                                </button>
+
+                            </div>
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+            </div>
+            <!-- End Create Groomer Modal -->
+
         </div>
 
 
