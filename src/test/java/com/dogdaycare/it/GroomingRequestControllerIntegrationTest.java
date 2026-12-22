@@ -20,6 +20,10 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
+import com.dogdaycare.service.GroomingCustomerIdentificationService;
+import com.dogdaycare.service.GroomingCustomerIdentificationService.CustomerMatch;
+import com.dogdaycare.service.GroomingCustomerIdentificationService.MatchType;
+import com.dogdaycare.service.GroomingVaccineEligibilityService;
 
 import java.io.IOException;
 import java.util.List;
@@ -50,6 +54,14 @@ class GroomingRequestControllerIntegrationTest {
     @MockBean
     private GroomingRequestService requestService;
 
+    @MockBean
+    private GroomingCustomerIdentificationService
+            identificationService;
+
+    @MockBean
+    private GroomingVaccineEligibilityService
+            vaccineEligibilityService;
+
     private static final String VALID_ESTIMATE = """
             {
                 "weightRange": "LBS_75_100",
@@ -60,6 +72,18 @@ class GroomingRequestControllerIntegrationTest {
                 ]
             }
             """;
+
+    private static final String VALID_VACCINE_CHECK = """
+        {
+            "clientName": "Test Customer",
+            "clientEmail": "customer@test.local",
+            "clientPhone": "(206) 555-1234",
+            "dogName": "Buddy",
+            "weightRange": "LBS_75_100",
+            "coatType": "FLUFFY_LONG",
+            "addOns": []
+        }
+        """;
 
     @BeforeEach
     void setup() throws IOException {
@@ -399,6 +423,186 @@ class GroomingRequestControllerIntegrationTest {
                         )
                 )
                 .andExpect(jsonPath("$.filePath").doesNotExist());
+    }
+
+    // ==========================================
+// Vaccine requirement endpoint
+// ==========================================
+
+    @Test
+    void newGroomingCustomerRequiresVaccineUpload()
+            throws Exception {
+
+        CustomerMatch match =
+                new CustomerMatch(
+                        MatchType.NEW_GROOMING,
+                        null,
+                        null
+                );
+
+        when(
+                identificationService
+                        .identifyPublicCustomer(any())
+        ).thenReturn(match);
+
+        when(
+                vaccineEligibilityService
+                        .requiresNewUpload(match)
+        ).thenReturn(true);
+
+        mvc.perform(
+                        post("/grooming/vaccine-requirement")
+                                .with(csrf().asHeader())
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content(VALID_VACCINE_CHECK)
+                )
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.uploadRequired")
+                                .value(true)
+                )
+                .andExpect(
+                        jsonPath("$.customerId")
+                                .doesNotExist()
+                )
+                .andExpect(
+                        jsonPath("$.matchType")
+                                .doesNotExist()
+                );
+
+        verifyNoInteractions(requestService);
+    }
+
+    @Test
+    void returningCustomerWithCurrentRecordCanSkipUpload()
+            throws Exception {
+
+        CustomerMatch match =
+                new CustomerMatch(
+                        MatchType.RETURNING_GROOMING_CANDIDATE,
+                        null,
+                        100L
+                );
+
+        when(
+                identificationService
+                        .identifyPublicCustomer(any())
+        ).thenReturn(match);
+
+        when(
+                vaccineEligibilityService
+                        .requiresNewUpload(match)
+        ).thenReturn(false);
+
+        mvc.perform(
+                        post("/grooming/vaccine-requirement")
+                                .with(csrf().asHeader())
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content(VALID_VACCINE_CHECK)
+                )
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.uploadRequired")
+                                .value(false)
+                );
+
+        verifyNoInteractions(requestService);
+    }
+
+    @Test
+    void authenticatedCustomerVaccineCheckUsesSessionIdentity()
+            throws Exception {
+
+        CustomerMatch match =
+                new CustomerMatch(
+                        MatchType.AUTHENTICATED_DAYCARE,
+                        10L,
+                        null
+                );
+
+        when(
+                identificationService
+                        .identifyAuthenticatedCustomer(
+                                eq("customer@test.local"),
+                                any()
+                        )
+        ).thenReturn(match);
+
+        when(
+                vaccineEligibilityService
+                        .requiresNewUpload(match)
+        ).thenReturn(false);
+
+        mvc.perform(
+                        post("/grooming/vaccine-requirement")
+                                .with(
+                                        user("customer@test.local")
+                                                .roles("CUSTOMER")
+                                )
+                                .with(csrf().asHeader())
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content(VALID_VACCINE_CHECK)
+                )
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.uploadRequired")
+                                .value(false)
+                );
+
+        verify(identificationService)
+                .identifyAuthenticatedCustomer(
+                        eq("customer@test.local"),
+                        any()
+                );
+
+        verifyNoInteractions(requestService);
+    }
+
+    @Test
+    void vaccineRequirementCheckRequiresCsrfToken()
+            throws Exception {
+
+        mvc.perform(
+                        post("/grooming/vaccine-requirement")
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content(VALID_VACCINE_CHECK)
+                )
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(
+                identificationService,
+                vaccineEligibilityService,
+                requestService
+        );
+    }
+
+    @Test
+    void vaccineRequirementCheckRejectsMissingInformation()
+            throws Exception {
+
+        mvc.perform(
+                        post("/grooming/vaccine-requirement")
+                                .with(csrf().asHeader())
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content("{}")
+                )
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(
+                identificationService,
+                vaccineEligibilityService,
+                requestService
+        );
     }
 
     // ==========================================

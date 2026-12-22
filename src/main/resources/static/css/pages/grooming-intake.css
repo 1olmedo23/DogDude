@@ -1,0 +1,266 @@
+/* ==========================================
+   Shared Grooming Intake Modal
+   ========================================== */
+
+.grooming-intake-modal {
+    --intake-text: #0f172a;
+    --intake-muted: #64748b;
+    --intake-border: #e2e8f0;
+    --intake-background: #f8fafc;
+    --intake-accent: #2563eb;
+    --intake-success: #15803d;
+}
+
+.grooming-intake-modal [hidden] {
+    display: none !important;
+}
+
+.grooming-intake-modal .modal-content {
+    border: 0;
+    border-radius: 1.25rem;
+    overflow: hidden;
+    color: var(--intake-text);
+}
+
+.grooming-intake-modal .modal-header,
+.grooming-intake-modal .modal-footer {
+    padding: 1.25rem 1.5rem;
+}
+
+.grooming-intake-modal .modal-body {
+    padding: 1.5rem;
+}
+
+.grooming-intake-modal .modal-title {
+    font-weight: 750;
+}
+
+/* Progress */
+
+.grooming-intake-progress {
+    margin-bottom: 1.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--intake-muted);
+}
+
+.grooming-intake-progress .progress {
+    height: 6px;
+    border-radius: 1rem;
+    background: var(--intake-border);
+}
+
+.grooming-intake-progress .progress-bar {
+    background: var(--intake-accent);
+}
+
+/* Step headings */
+
+.grooming-intake-step h3,
+.grooming-intake-success h3 {
+    font-size: 1.35rem;
+    font-weight: 750;
+    margin-bottom: 1.5rem;
+}
+
+.grooming-intake-modal .form-label {
+    font-weight: 600;
+}
+
+/* Choice cards */
+
+.grooming-coat-options,
+.grooming-add-on-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.grooming-coat-options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.grooming-option {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 54px;
+    padding: 0.85rem;
+    background: #ffffff;
+    border: 1px solid var(--intake-border);
+    border-radius: 0.75rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.grooming-option:hover {
+    border-color: #94a3b8;
+}
+
+.grooming-option:has(input:checked) {
+    background: #eff6ff;
+    border-color: var(--intake-accent);
+}
+
+.grooming-option .form-check-input {
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.grooming-group-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-bottom: 0.85rem;
+}
+
+/* Mandatory grooming service */
+
+.grooming-base-service {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 0.75rem;
+}
+
+.grooming-base-service .grooming-base-price {
+    font-size: 1.25rem;
+    font-weight: 750;
+    color: var(--intake-success);
+    flex-shrink: 0;
+    text-align: right;
+}
+
+/* Price breakdown */
+
+.grooming-estimate-panel {
+    background: var(--intake-background);
+    border: 1px solid var(--intake-border);
+    border-radius: 1rem;
+    padding: 1.25rem;
+    text-align: left;
+}
+
+.grooming-estimate-panel h4 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+}
+
+.grooming-estimate-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid var(--intake-border);
+}
+
+.grooming-estimate-row strong {
+    flex-shrink: 0;
+    text-align: right;
+}
+
+.grooming-estimate-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 1rem;
+    font-weight: 700;
+}
+
+.grooming-estimate-total strong {
+    font-size: 1.4rem;
+    color: var(--intake-success);
+    text-align: right;
+}
+
+/* Vaccine record and review */
+
+.grooming-vaccine-panel,
+.grooming-review-panel {
+    padding: 1rem;
+    background: var(--intake-background);
+    border: 1px solid var(--intake-border);
+    border-radius: 0.75rem;
+}
+
+.grooming-review-panel dl {
+    overflow-wrap: anywhere;
+}
+
+.grooming-review-panel dt {
+    font-size: 0.85rem;
+    color: var(--intake-muted);
+}
+
+.grooming-review-panel dd {
+    margin-bottom: 0.9rem;
+    white-space: pre-wrap;
+}
+
+.grooming-review-panel dd:last-child {
+    margin-bottom: 0;
+}
+
+/* Request confirmation */
+
+.grooming-success-icon {
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    margin: 0 auto 1.5rem;
+    background: #dcfce7;
+    border-radius: 50%;
+    font-size: 2rem;
+    color: var(--intake-success);
+}
+
+.grooming-intake-success {
+    padding: 1rem 0;
+}
+
+/* Navigation */
+
+.grooming-intake-footer .btn {
+    min-width: 110px;
+    min-height: 44px;
+    font-weight: 600;
+}
+
+/* Mobile */
+
+@media (max-width: 575.98px) {
+
+    .grooming-intake-modal .modal-content {
+        border-radius: 0;
+    }
+
+    .grooming-intake-modal .modal-body {
+        padding: 1rem;
+    }
+
+    .grooming-intake-modal .modal-header,
+    .grooming-intake-modal .modal-footer {
+        padding: 1rem;
+    }
+
+    .grooming-coat-options,
+    .grooming-add-on-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .grooming-estimate-panel {
+        padding: 1rem;
+    }
+
+    .grooming-estimate-total strong {
+        font-size: 1.2rem;
+    }
+}

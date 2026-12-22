@@ -1,0 +1,625 @@
+<div xmlns:th="http://www.thymeleaf.org"
+     th:fragment="groomingIntake"
+     class="modal fade grooming-intake-modal"
+     id="groomingIntakeModal"
+     tabindex="-1"
+     aria-labelledby="groomingIntakeTitle"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-lg modal-dialog-centered
+                modal-dialog-scrollable modal-fullscreen-sm-down">
+
+        <form id="groomingIntakeForm"
+              class="modal-content"
+              method="post"
+              enctype="multipart/form-data"
+              novalidate
+              th:attr="data-estimate-url=@{/grooming/estimate},
+               data-submit-url=@{/grooming/requests},
+               data-vaccine-url=@{/grooming/vaccine-requirement},
+               data-csrf-header=${_csrf.headerName},
+               data-csrf-token=${_csrf.token}">
+
+            <!-- Modal header -->
+
+            <div class="modal-header">
+                <h2 class="modal-title fs-4"
+                    id="groomingIntakeTitle">
+                    Request Grooming
+                </h2>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Close">
+                </button>
+            </div>
+
+            <div class="modal-body">
+
+                <!-- Progress indicator -->
+
+                <div class="grooming-intake-progress"
+                     id="groomingProgress">
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span id="groomingStepLabel">
+                            Customer information
+                        </span>
+
+                        <span id="groomingStepCount">
+                            Step 1 of 5
+                        </span>
+                    </div>
+
+                    <div class="progress"
+                         role="progressbar"
+                         aria-label="Request progress"
+                         aria-valuemin="0"
+                         aria-valuemax="100"
+                         aria-valuenow="20"
+                         id="groomingProgressBar">
+
+                        <div class="progress-bar"
+                             id="groomingProgressFill"
+                             style="width: 20%">
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Error message -->
+
+                <div id="groomingIntakeError"
+                     class="alert alert-danger mt-3"
+                     role="alert"
+                     hidden>
+                </div>
+
+                <!-- =============================
+                     STEP 1: Customer information
+                     ============================= -->
+
+                <section data-grooming-step="1"
+                         class="grooming-intake-step">
+
+                    <h3>Your information</h3>
+
+                    <div class="mb-3">
+                        <label class="form-label"
+                               for="groomingClientName">
+                            Full name
+                        </label>
+
+                        <input type="text"
+                               class="form-control"
+                               id="groomingClientName"
+                               name="clientName"
+                               autocomplete="name"
+                               maxlength="255"
+                               required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label"
+                               for="groomingClientEmail">
+                            Email address
+                        </label>
+
+                        <input type="email"
+                               class="form-control"
+                               id="groomingClientEmail"
+                               name="clientEmail"
+                               autocomplete="email"
+                               maxlength="255"
+                               required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label"
+                               for="groomingClientPhone">
+                            Phone number
+                        </label>
+
+                        <input type="tel"
+                               class="form-control"
+                               id="groomingClientPhone"
+                               name="clientPhone"
+                               autocomplete="tel-national"
+                               maxlength="30"
+                               placeholder="(206) 555-1234"
+                               required>
+                    </div>
+
+                </section>
+
+                <!-- =============================
+                     STEP 2: Dog information
+                     ============================= -->
+
+                <section data-grooming-step="2"
+                         class="grooming-intake-step"
+                         hidden>
+
+                    <h3>Tell us about your dog</h3>
+
+                    <div class="mb-3">
+                        <label class="form-label"
+                               for="groomingDogName">
+                            Dog name
+                        </label>
+
+                        <input type="text"
+                               class="form-control"
+                               id="groomingDogName"
+                               name="dogName"
+                               maxlength="255"
+                               required>
+                    </div>
+
+                    <div class="mb-3">
+
+                        <label class="form-label"
+                               for="groomingWeightRange">
+                            Weight range
+                        </label>
+
+                        <select class="form-select"
+                                name="weightRange"
+                                id="groomingWeightRange"
+                                required>
+
+                            <option value="">
+                                Select weight range
+                            </option>
+
+                            <option value="LBS_0_25">0–25 lbs</option>
+                            <option value="LBS_26_49">26–49 lbs</option>
+                            <option value="LBS_50_74">50–74 lbs</option>
+                            <option value="LBS_75_100">75–100 lbs</option>
+                            <option value="LBS_101_150">101–150 lbs</option>
+                            <option value="LBS_151_199">151–199 lbs</option>
+                            <option value="LBS_200_PLUS">200+ lbs</option>
+
+                        </select>
+                    </div>
+
+                    <fieldset class="mb-4">
+
+                        <legend class="form-label">
+                            Coat type
+                        </legend>
+
+                        <div class="grooming-coat-options">
+
+                            <label class="grooming-option">
+
+                                <input type="radio"
+                                       class="form-check-input"
+                                       name="coatType"
+                                       value="CURLY"
+                                       required>
+
+                                <span>Curly</span>
+
+                            </label>
+
+                            <label class="grooming-option">
+
+                                <input type="radio"
+                                       class="form-check-input"
+                                       name="coatType"
+                                       value="SHORT_WIRE"
+                                       required>
+
+                                <span>Short + Wire</span>
+
+                            </label>
+
+                            <label class="grooming-option">
+
+                                <input type="radio"
+                                       class="form-check-input"
+                                       name="coatType"
+                                       value="FLUFFY_LONG"
+                                       required>
+
+                                <span>Fluffy + Long</span>
+
+                            </label>
+
+                        </div>
+                    </fieldset>
+
+                    <label class="grooming-option">
+
+                        <input type="checkbox"
+                               class="form-check-input"
+                               name="muzzleRequired"
+                               id="groomingMuzzleRequired"
+                               value="true">
+
+                        <span>Does your dog need to be muzzled?</span>
+
+                    </label>
+
+                </section>
+
+                <!-- =============================
+                     STEP 3: Grooming services
+                     ============================= -->
+
+                <section data-grooming-step="3"
+                         class="grooming-intake-step"
+                         hidden>
+
+                    <h3>Select grooming services</h3>
+
+                    <div class="grooming-base-service">
+
+                        <strong>Base Grooming</strong>
+
+                        <strong id="groomingBasePrice"
+                                class="grooming-base-price"
+                                aria-live="polite">
+
+                            —
+
+                        </strong>
+
+                    </div>
+
+                    <p class="small text-muted mt-2 mb-4">
+                        Base grooming is included with every request.
+                        Additional services are optional.
+                    </p>
+
+                    <fieldset class="mb-4">
+
+                        <legend class="grooming-group-title">
+                            Basic add-ons
+                        </legend>
+
+                        <div class="grooming-add-on-grid">
+
+                            <label class="grooming-option">
+                                <input type="checkbox"
+                                       class="form-check-input"
+                                       name="addOns"
+                                       value="HAIRCUT">
+                                <span>Haircut</span>
+                            </label>
+
+                            <label class="grooming-option">
+                                <input type="checkbox"
+                                       class="form-check-input"
+                                       name="addOns"
+                                       value="MATTING">
+                                <span>Matting</span>
+                            </label>
+
+                            <label class="grooming-option">
+                                <input type="checkbox"
+                                       class="form-check-input"
+                                       name="addOns"
+                                       value="DESHED">
+                                <span>De-shed</span>
+                            </label>
+
+                            <label class="grooming-option">
+                                <input type="checkbox"
+                                       class="form-check-input"
+                                       name="addOns"
+                                       value="SANITARY_TRIM">
+                                <span>Sanitary Trim</span>
+                            </label>
+
+                            <label class="grooming-option">
+                                <input type="checkbox"
+                                       class="form-check-input"
+                                       name="addOns"
+                                       value="NAIL_TRIM"
+                                       data-nail-service>
+                                <span>Nail Trim</span>
+                            </label>
+
+                            <label class="grooming-option">
+                                <input type="checkbox"
+                                       class="form-check-input"
+                                       name="addOns"
+                                       value="NAIL_GRIND"
+                                       data-nail-service>
+                                <span>Nail Grind</span>
+                            </label>
+
+                            <label class="grooming-option">
+                                <input type="checkbox"
+                                       class="form-check-input"
+                                       name="addOns"
+                                       value="NAIL_TRIM_AND_GRIND"
+                                       data-nail-service>
+                                <span>Nail Trim + Grind</span>
+                            </label>
+
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="mb-4">
+
+                        <legend class="grooming-group-title">
+                            Specialty add-ons
+                        </legend>
+
+                        <div class="grooming-add-on-grid">
+
+                            <label class="grooming-option">
+                                <input type="checkbox"
+                                       class="form-check-input"
+                                       name="addOns"
+                                       value="FLEA_TICK_TREATMENT">
+                                <span>Flea + Tick Treatment</span>
+                            </label>
+
+                            <label class="grooming-option">
+                                <input type="checkbox"
+                                       class="form-check-input"
+                                       name="addOns"
+                                       value="EAR_PLUCKING">
+                                <span>Ear Plucking</span>
+                            </label>
+
+                            <label class="grooming-option">
+                                <input type="checkbox"
+                                       class="form-check-input"
+                                       name="addOns"
+                                       value="GLAND_EXPRESSION">
+                                <span>Gland Expression</span>
+                            </label>
+
+                        </div>
+
+                    </fieldset>
+
+                    <!-- Live estimate -->
+
+                    <div class="grooming-estimate-panel"
+                         aria-live="polite">
+
+                        <h4>Estimated cost</h4>
+
+                        <div data-estimate-items></div>
+
+                        <div class="grooming-estimate-total">
+
+                            <span>Estimated total</span>
+
+                            <strong data-estimate-total>—</strong>
+
+                        </div>
+
+                        <p class="small text-muted mb-0 mt-3">
+                            Your final cost will depend on the
+                            actual services rendered.
+                        </p>
+
+                    </div>
+
+                </section>
+
+                <!-- =============================
+                     STEP 4: Vaccine and notes
+                     ============================= -->
+
+                <section data-grooming-step="4"
+                         class="grooming-intake-step"
+                         hidden>
+
+                    <h3>Vaccine record and notes</h3>
+
+                    <div class="grooming-vaccine-panel mb-4">
+                        <div id="groomingVaccineRequirementStatus"
+                             class="alert alert-secondary mb-3"
+                             role="status">
+
+                            Checking vaccine record requirements...
+
+                        </div>
+
+                        <label class="form-label fw-semibold"
+                               for="groomingVaccineRecord">
+
+                            Vaccine record
+
+                            <span id="groomingVaccineRequiredLabel"
+                                  class="text-danger"
+                                  hidden>
+                                (Required)
+                            </span>
+
+                        </label>
+
+                        <input type="file"
+                               class="form-control"
+                               name="vaccineRecord"
+                               id="groomingVaccineRecord"
+                               accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic,image/heif">
+
+                        <div class="form-text">
+                            PDF, JPEG, PNG, HEIC or HEIF.
+                            Maximum file size: 20 MB (20 MiB).
+                        </div>
+
+                        <div id="groomingExpirationSection"
+                             hidden>
+
+                            <label class="form-label"
+                                   for="groomingVaccineExpiration">
+
+                                Vaccine record expiration date
+
+                            </label>
+
+                            <input type="date"
+                                   class="form-control"
+                                   name="vaccineExpirationDate"
+                                   id="groomingVaccineExpiration"
+                                   disabled>
+
+                        </div>
+
+                    </div>
+
+                    <label class="form-label"
+                           for="groomingCustomerNote">
+
+                        Additional notes (optional)
+
+                    </label>
+
+                    <textarea class="form-control"
+                              name="customerNote"
+                              id="groomingCustomerNote"
+                              rows="4"
+                              maxlength="250"
+                              placeholder="Anything our groomer should know?"></textarea>
+
+                    <div class="form-text text-end"
+                         id="groomingNoteCounter">
+
+                        0/250 characters
+
+                    </div>
+
+                </section>
+
+                <!-- =============================
+                     STEP 5: Review
+                     ============================= -->
+
+                <section data-grooming-step="5"
+                         class="grooming-intake-step"
+                         hidden>
+
+                    <h3>Review your grooming request</h3>
+
+                    <div class="grooming-review-panel mb-3">
+
+                        <dl id="groomingReviewDetails"
+                            class="mb-0">
+                        </dl>
+
+                    </div>
+
+                    <div class="grooming-estimate-panel"
+                         aria-live="polite">
+
+                        <h4>Requested services</h4>
+
+                        <div data-estimate-items></div>
+
+                        <div class="grooming-estimate-total">
+
+                            <span>Estimated total</span>
+
+                            <strong data-estimate-total>—</strong>
+
+                        </div>
+
+                    </div>
+
+                    <p class="small text-muted mt-3 mb-0">
+                        This is a grooming request, not a confirmed
+                        appointment. Our groomer will contact you
+                        by phone or text to discuss the services
+                        and schedule your appointment.
+                    </p>
+
+                </section>
+
+                <!-- =============================
+                     SUCCESS: Request received
+                     ============================= -->
+
+                <section data-grooming-step="6"
+                         class="grooming-intake-success text-center"
+                         hidden>
+
+                    <div class="grooming-success-icon"
+                         aria-hidden="true">
+                        &#10003;
+                    </div>
+
+                    <h3>Request received!</h3>
+
+                    <p id="groomingSuccessMessage"
+                       class="text-muted">
+                    </p>
+
+                    <div class="grooming-estimate-panel"
+                         aria-live="polite">
+
+                        <h4>Submitted estimate</h4>
+
+                        <div data-estimate-items></div>
+
+                        <div class="grooming-estimate-total">
+
+                            <span>Estimated total</span>
+
+                            <strong data-estimate-total>—</strong>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+            </div>
+
+            <!-- Modal navigation -->
+
+            <div class="modal-footer grooming-intake-footer">
+
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        id="groomingBackButton"
+                        hidden>
+
+                    Back
+
+                </button>
+
+                <button type="button"
+                        class="btn btn-primary ms-auto"
+                        id="groomingNextButton">
+
+                    Continue
+
+                </button>
+
+                <button type="submit"
+                        class="btn btn-primary ms-auto"
+                        id="groomingSubmitButton"
+                        hidden>
+
+                    Submit Request
+
+                </button>
+
+                <button type="button"
+                        class="btn btn-primary"
+                        id="groomingDoneButton"
+                        data-bs-dismiss="modal"
+                        hidden>
+
+                    Done
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>

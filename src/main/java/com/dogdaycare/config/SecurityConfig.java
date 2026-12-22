@@ -51,19 +51,23 @@ public class SecurityConfig {
                 // Authorization rules
                 .authorizeHttpRequests(auth -> auth
 
-                        // Public grooming request endpoints.
-                        // Only POST requests are permitted.
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/grooming/estimate",
-                                "/grooming/requests"
-                        ).permitAll()
+                                // Public grooming request endpoints.
+                                // Only POST requests are permitted.
 
-                        // Block other HTTP methods on these endpoints.
-                        .requestMatchers(
-                                "/grooming/estimate",
-                                "/grooming/requests"
-                        ).denyAll()
+                                .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/grooming/estimate",
+                                        "/grooming/requests",
+                                        "/grooming/vaccine-requirement"
+                                ).permitAll()
+
+                                // Block other HTTP methods on these endpoints.
+
+                                .requestMatchers(
+                                        "/grooming/estimate",
+                                        "/grooming/requests",
+                                        "/grooming/vaccine-requirement"
+                                ).denyAll()
 
                         // Public pages & static assets
                         .requestMatchers("/", "/login", "/evaluation", "/evaluation/**",

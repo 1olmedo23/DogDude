@@ -81,4 +81,24 @@ body.page-customer-grooming {
     .page-customer-grooming .customer-grooming-panel h2 {
         font-size: 1.25rem;
     }
+
+    /* Grooming request card */
+
+    .page-customer-grooming .customer-grooming-request-card {
+        padding: clamp(1rem, 3vw, 2rem);
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.85rem;
+        text-align: center;
+    }
+
+    .page-customer-grooming .customer-grooming-request-card p {
+        max-width: 600px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .page-customer-grooming .customer-grooming-request-card .btn {
+        margin-top: 0.5rem;
+    }
 }

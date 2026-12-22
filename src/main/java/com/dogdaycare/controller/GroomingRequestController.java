@@ -23,6 +23,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
+import com.dogdaycare.service.GroomingCustomerIdentificationService;
+import com.dogdaycare.service.GroomingVaccineEligibilityService;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -43,13 +45,23 @@ public class GroomingRequestController {
 
     private final GroomingRequestService requestService;
 
+    private final GroomingCustomerIdentificationService
+            identificationService;
+
+    private final GroomingVaccineEligibilityService
+            vaccineEligibilityService;
+
     public GroomingRequestController(
             GroomingPricingService pricingService,
-            GroomingRequestService requestService
+            GroomingRequestService requestService,
+            GroomingCustomerIdentificationService identificationService,
+            GroomingVaccineEligibilityService vaccineEligibilityService
     ) {
 
         this.pricingService = pricingService;
         this.requestService = requestService;
+        this.identificationService = identificationService;
+        this.vaccineEligibilityService = vaccineEligibilityService;
     }
 
     // ==========================================
@@ -115,6 +127,62 @@ public class GroomingRequestController {
                     "Please check your weight range, "
                             + "coat type, and selected services. "
                             + "Only one nail service may be selected."
+            );
+        }
+    }
+
+    // ==========================================
+// Check vaccine upload requirements
+// ==========================================
+
+    @PostMapping(
+            value = "/vaccine-requirement",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<?> checkVaccineRequirement(
+            @Valid @RequestBody GroomingRequestForm form,
+            BindingResult bindingResult,
+            Authentication authentication
+    ) {
+
+        if (bindingResult.hasErrors()) {
+
+            return validationError(bindingResult);
+        }
+
+        try {
+
+            GroomingCustomerIdentificationService.CustomerMatch match;
+
+            if (isAuthenticatedCustomer(authentication)) {
+
+                match = identificationService
+                        .identifyAuthenticatedCustomer(
+                                authentication.getName(),
+                                form
+                        );
+
+            } else {
+
+                match = identificationService
+                        .identifyPublicCustomer(form);
+            }
+
+            boolean uploadRequired =
+                    vaccineEligibilityService
+                            .requiresNewUpload(match);
+
+            return ResponseEntity.ok(
+                    new VaccineRequirementResponse(
+                            uploadRequired
+                    )
+            );
+
+        } catch (IllegalArgumentException exception) {
+
+            return badRequest(
+                    "Please check your customer and dog information."
             );
         }
     }
@@ -431,6 +499,11 @@ public class GroomingRequestController {
     public record ErrorResponse(
             String message,
             Map<String, String> fieldErrors
+    ) {
+    }
+
+    public record VaccineRequirementResponse(
+            boolean uploadRequired
     ) {
     }
 }
