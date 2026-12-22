@@ -12,6 +12,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.http.HttpMethod;
 
 @Configuration
 @EnableMethodSecurity // enables @PreAuthorize in controllers/services
@@ -49,6 +50,21 @@ public class SecurityConfig {
         http
                 // Authorization rules
                 .authorizeHttpRequests(auth -> auth
+
+                        // Public grooming request endpoints.
+                        // Only POST requests are permitted.
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/grooming/estimate",
+                                "/grooming/requests"
+                        ).permitAll()
+
+                        // Block other HTTP methods on these endpoints.
+                        .requestMatchers(
+                                "/grooming/estimate",
+                                "/grooming/requests"
+                        ).denyAll()
+
                         // Public pages & static assets
                         .requestMatchers("/", "/login", "/evaluation", "/evaluation/**",
                                 "/services", "/about", "/map", "/grooming", "/business-practices",
