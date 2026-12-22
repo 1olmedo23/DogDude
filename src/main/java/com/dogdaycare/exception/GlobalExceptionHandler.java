@@ -1,4 +1,3 @@
-
 package com.dogdaycare.exception;
 
 import org.apache.catalina.connector.ClientAbortException;
