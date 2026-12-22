@@ -208,6 +208,49 @@
     margin-bottom: 0;
 }
 
+/* Persistent vaccine requirement messages */
+
+.grooming-intake-modal .grooming-vaccine-status {
+    padding: 1rem;
+    border: 1px solid transparent;
+    border-radius: 0.75rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    line-height: 1.6;
+}
+
+/* Checking requirements */
+
+.grooming-vaccine-status--checking {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #475569;
+}
+
+/* Vaccine upload required */
+
+.grooming-vaccine-status--required {
+    background: #fffbeb;
+    border-color: #fde68a;
+    color: #92400e;
+}
+
+/* Vaccine upload not required */
+
+.grooming-vaccine-status--optional {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+    color: #166534;
+}
+
+/* Eligibility check unsuccessful */
+
+.grooming-vaccine-status--error {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+}
+
 /* Request confirmation */
 
 .grooming-success-icon {

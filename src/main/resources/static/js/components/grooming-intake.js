@@ -24,6 +24,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const vaccineRecord =
         document.getElementById("groomingVaccineRecord");
 
+    const removeVaccineButton =
+        document.getElementById("groomingRemoveVaccineButton");
+
     const expirationSection =
         document.getElementById("groomingExpirationSection");
 
@@ -692,7 +695,7 @@ document.addEventListener("DOMContentLoaded", () => {
         vaccineCheckLoading = true;
 
         vaccineRequirementStatus.className =
-            "alert alert-secondary mb-3";
+            "grooming-vaccine-status grooming-vaccine-status--checking mb-3";
 
         vaccineRequirementStatus.textContent =
             "Checking vaccine record requirements...";
@@ -769,7 +772,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (vaccineUploadRequired) {
 
                 vaccineRequirementStatus.className =
-                    "alert alert-warning mb-3";
+                    "grooming-vaccine-status grooming-vaccine-status--required mb-3";
 
                 vaccineRequirementStatus.textContent =
                     "A current vaccine record is required. "
@@ -778,7 +781,7 @@ document.addEventListener("DOMContentLoaded", () => {
             } else {
 
                 vaccineRequirementStatus.className =
-                    "alert alert-success mb-3";
+                    "grooming-vaccine-status grooming-vaccine-status--optional mb-3";
 
                 vaccineRequirementStatus.textContent =
                     "No new vaccine record is required. "
@@ -796,7 +799,7 @@ document.addEventListener("DOMContentLoaded", () => {
             vaccineUploadRequired = null;
 
             vaccineRequirementStatus.className =
-                "alert alert-danger mb-3";
+                "grooming-vaccine-status grooming-vaccine-status--error mb-3";
 
             vaccineRequirementStatus.textContent =
                 "We could not check your vaccine record requirements. "
@@ -849,6 +852,7 @@ document.addEventListener("DOMContentLoaded", () => {
         vaccineRecord.setCustomValidity("");
 
         const hasFile = Boolean(file);
+        removeVaccineButton.hidden = !hasFile;
         vaccineRecord.required =
             vaccineUploadRequired === true;
 
@@ -899,6 +903,19 @@ document.addEventListener("DOMContentLoaded", () => {
             );
         }
     }
+
+    removeVaccineButton.addEventListener("click", () => {
+
+        vaccineRecord.value = "";
+
+        expirationInput.value = "";
+
+        clearError();
+
+        validateVaccineFile();
+
+        updateButtons();
+    });
 
     vaccineRecord.addEventListener("change", () => {
 
@@ -1170,6 +1187,7 @@ document.addEventListener("DOMContentLoaded", () => {
     modal.addEventListener("hidden.bs.modal", () => {
 
         form.reset();
+        removeVaccineButton.hidden = true;
         vaccineCheckVersion++;
 
         if (vaccineCheckController) {
@@ -1188,7 +1206,7 @@ document.addEventListener("DOMContentLoaded", () => {
         vaccineRequiredLabel.hidden = true;
 
         vaccineRequirementStatus.className =
-            "alert alert-secondary mb-3";
+            "grooming-vaccine-status grooming-vaccine-status--checking mb-3";
 
         vaccineRequirementStatus.textContent =
             "Checking vaccine record requirements...";

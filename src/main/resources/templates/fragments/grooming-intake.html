@@ -418,7 +418,7 @@
 
                     <div class="grooming-vaccine-panel mb-4">
                         <div id="groomingVaccineRequirementStatus"
-                             class="alert alert-secondary mb-3"
+                             class="grooming-vaccine-status grooming-vaccine-status--checking mb-3"
                              role="status">
 
                             Checking vaccine record requirements...
@@ -448,6 +448,14 @@
                             PDF, JPEG, PNG, HEIC or HEIF.
                             Maximum file size: 20 MB (20 MiB).
                         </div>
+                        <button type="button"
+                                class="btn btn-outline-danger btn-sm mt-3 mb-3"
+                                id="groomingRemoveVaccineButton"
+                                hidden>
+
+                            Remove file
+
+                        </button>
 
                         <div id="groomingExpirationSection"
                              hidden>
