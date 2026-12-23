@@ -3,6 +3,7 @@ package com.dogdaycare.repository;
 import com.dogdaycare.model.GroomingRequest;
 import com.dogdaycare.model.GroomingRequestStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -15,6 +16,7 @@ public interface GroomingRequestRepository
             Long groomingClientId
     );
 
+    @EntityGraph(attributePaths = "groomingClient")
     List<GroomingRequest>
     findByStatusOrderByCreatedAtAsc(
             GroomingRequestStatus status
@@ -42,4 +44,9 @@ public interface GroomingRequestRepository
     );
 
     long countByStatus(GroomingRequestStatus status);
+
+    long countByStatusAndAppointmentDateGreaterThanEqual(
+            GroomingRequestStatus status,
+            LocalDate appointmentDate
+    );
 }

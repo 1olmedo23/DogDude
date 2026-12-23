@@ -24,4 +24,10 @@ public interface GroomingServiceItemRepository
             Long groomingRequestId,
             GroomingPricingStage pricingStage
     );
+
+    List<GroomingServiceItem>
+    findByGroomingRequestIdInAndPricingStageOrderByIdAsc(
+            List<Long> groomingRequestIds,
+            GroomingPricingStage pricingStage
+    );
 }

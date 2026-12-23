@@ -123,3 +123,150 @@ body.page-groomer {
         font-size: 1.25rem;
     }
 }
+
+    /* ===============================
+   Pending Grooming Requests
+   =============================== */
+
+    .page-groomer .groomer-request-card {
+        display: flex;
+        flex-direction: column;
+        padding: 1.5rem;
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 1rem;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    .page-groomer .groomer-request-card h3 {
+        margin-bottom: 0.35rem;
+        color: #0f172a;
+        font-size: 1.3rem;
+        font-weight: 700;
+    }
+
+    .page-groomer .groomer-request-identity {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .page-groomer .groomer-request-owner {
+        margin-bottom: 0.5rem;
+        color: #475569;
+        font-weight: 600;
+    }
+
+    .page-groomer .groomer-request-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-top: auto;
+        padding-top: 1rem;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    .page-groomer .groomer-request-price {
+        font-size: 1.35rem;
+        color: #15803d;
+        font-weight: 700;
+    }
+
+    /* ===============================
+       Request Details Modal
+       =============================== */
+
+    .page-groomer .groomer-request-modal .modal-content {
+        border: 0;
+        border-radius: 1rem;
+        overflow: hidden;
+    }
+
+    .page-groomer .groomer-request-modal .modal-body {
+        padding: 1.5rem;
+    }
+
+    .page-groomer .groomer-detail-section {
+        margin-bottom: 1.25rem;
+        padding: 1rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        background: #f8fafc;
+    }
+
+    .page-groomer .groomer-detail-section:last-child {
+        margin-bottom: 0;
+    }
+
+    .page-groomer .groomer-detail-section h3 {
+        margin-bottom: 1rem;
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .page-groomer .groomer-detail-section dt {
+        color: #64748b;
+        font-weight: 600;
+    }
+
+    .page-groomer .groomer-detail-section dd {
+        color: #0f172a;
+        overflow-wrap: anywhere;
+    }
+
+    .page-groomer .groomer-customer-note {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        line-height: 1.6;
+    }
+
+    .page-groomer .groomer-service-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .page-groomer .groomer-service-row strong {
+        flex-shrink: 0;
+        text-align: right;
+    }
+
+    .page-groomer .groomer-estimated-total {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding-top: 1rem;
+        font-weight: 700;
+    }
+
+    .page-groomer .groomer-estimated-total strong {
+        font-size: 1.35rem;
+        color: #15803d;
+        text-align: right;
+    }
+
+    /* Mobile request layouts */
+
+    @media (max-width: 575.98px) {
+
+        .page-groomer .groomer-request-card {
+            padding: 1rem;
+        }
+
+        .page-groomer .groomer-request-modal .modal-content {
+            border-radius: 0;
+        }
+
+        .page-groomer .groomer-request-modal .modal-body {
+            padding: 1rem;
+        }
+
+        .page-groomer .groomer-estimated-total strong {
+            font-size: 1.15rem;
+        }
+    }

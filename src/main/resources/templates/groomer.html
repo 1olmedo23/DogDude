@@ -11,7 +11,8 @@
           rel="stylesheet">
 
     <link rel="stylesheet" th:href="@{/css/custom.css?v=20261213}">
-    <link rel="stylesheet" th:href="@{/css/pages/groomer.css?v=20261213}">
+    <link rel="stylesheet"
+          th:href="@{/css/pages/groomer.css?v=2026122302}">
 </head>
 
 <body class="bg-light page-groomer">
@@ -69,7 +70,10 @@
                 <div class="groomer-summary-label">
                     Pending Requests
                 </div>
-                <div class="groomer-summary-value">0</div>
+                <div class="groomer-summary-value"
+                     th:text="${pendingRequestCount}">
+                    0
+                </div>
             </div>
         </div>
 
@@ -78,7 +82,10 @@
                 <div class="groomer-summary-label">
                     Upcoming Appointments
                 </div>
-                <div class="groomer-summary-value">0</div>
+                <div class="groomer-summary-value"
+                     th:text="${upcomingAppointmentCount}">
+                    0
+                </div>
             </div>
         </div>
 
@@ -87,7 +94,10 @@
                 <div class="groomer-summary-label">
                     Completed Services
                 </div>
-                <div class="groomer-summary-value">0</div>
+                <div class="groomer-summary-value"
+                     th:text="${completedServiceCount}">
+                    0
+                </div>
             </div>
         </div>
 
@@ -162,10 +172,123 @@
 
             <div class="groomer-panel">
 
-                <h2>Grooming Requests</h2>
+                <h2>Pending Grooming Requests</h2>
 
-                <div class="groomer-empty-state">
+                <!-- Empty state -->
+
+                <div class="groomer-empty-state"
+                     th:if="${pendingRequests.isEmpty()}">
+
                     No pending grooming requests.
+
+                </div>
+
+                <!-- Pending request cards -->
+
+                <div class="row g-4"
+                     th:unless="${pendingRequests.isEmpty()}">
+
+                    <div class="col-12 col-lg-6"
+                         th:each="entry : ${pendingRequests}">
+
+                        <article class="groomer-request-card h-100">
+
+                            <div class="d-flex justify-content-between
+                                align-items-start gap-3">
+
+                                <div class="groomer-request-identity">
+
+                                    <h3 th:text="${entry.dogName()}">
+                                        Dog name
+                                    </h3>
+
+                                    <p class="groomer-request-owner"
+                                       th:text="${entry.clientName()}">
+                                        Client name
+                                    </p>
+
+                                    <p class="small text-muted mb-2">
+
+                                <span th:text="${entry.weightRange()}">
+                                    Weight
+                                </span>
+
+                                        <span aria-hidden="true"> · </span>
+
+                                        <span th:text="${entry.coatType()}">
+                                    Coat type
+                                </span>
+
+                                    </p>
+
+                                </div>
+
+                                <span class="badge bg-warning-subtle
+                                     text-warning-emphasis">
+                            Pending
+                        </span>
+
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+
+                        <span class="badge"
+                              th:classappend="${entry.daycareAccountLinked()}
+                                  ? 'bg-primary-subtle text-primary-emphasis'
+                                  : 'bg-secondary-subtle text-secondary-emphasis'"
+                              th:text="${entry.customerType()}">
+                            Customer type
+                        </span>
+
+                                <span class="badge bg-warning-subtle
+                                     text-warning-emphasis"
+                                      th:if="${entry.muzzleRequired()}">
+
+                            Muzzle required
+
+                        </span>
+
+                            </div>
+
+                            <p class="small text-muted mb-3"
+                               th:text="|Submitted ${entry.submittedAt()}|">
+
+                                Submitted date
+
+                            </p>
+
+                            <div class="groomer-request-footer">
+
+                                <div>
+
+                                    <div class="small text-muted">
+                                        Estimated total
+                                    </div>
+
+                                    <strong class="groomer-request-price"
+                                            th:text="${entry.estimatedTotal()}">
+
+                                        $0
+
+                                    </strong>
+
+                                </div>
+
+                                <button type="button"
+                                        class="btn btn-primary"
+                                        data-bs-toggle="modal"
+                                        th:attr="data-bs-target=|#groomingRequestModal-${entry.id()}|">
+
+                                    View Request
+
+                                </button>
+
+                            </div>
+
+                        </article>
+
+                    </div>
+
                 </div>
 
             </div>
@@ -229,6 +352,249 @@
     </div>
 
 </main>
+
+<!-- ==========================================
+     Grooming request details
+     ========================================== -->
+
+<div class="modal fade groomer-request-modal"
+     th:each="entry : ${pendingRequests}"
+     th:id="|groomingRequestModal-${entry.id()}|"
+     th:attr="aria-labelledby=|groomingRequestTitle-${entry.id()}|"
+     tabindex="-1"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-lg
+                modal-dialog-centered
+                modal-dialog-scrollable
+                modal-fullscreen-sm-down">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <div>
+
+                    <h2 class="modal-title fs-4"
+                        th:id="|groomingRequestTitle-${entry.id()}|"
+                        th:text="${entry.dogName()}">
+
+                        Dog name
+
+                    </h2>
+
+                    <span class="small text-muted"
+                          th:text="|Request #${entry.id()}|">
+
+                        Request number
+
+                    </span>
+
+                </div>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Close">
+
+                </button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <div class="d-flex flex-wrap gap-2 mb-3">
+
+                    <span class="badge bg-warning-subtle
+                                 text-warning-emphasis">
+
+                        Pending
+
+                    </span>
+
+                    <span class="badge"
+                          th:classappend="${entry.daycareAccountLinked()}
+                              ? 'bg-primary-subtle text-primary-emphasis'
+                              : 'bg-secondary-subtle text-secondary-emphasis'"
+                          th:text="${entry.customerType()}">
+
+                        Customer type
+
+                    </span>
+
+                </div>
+
+                <p class="small text-muted mb-4"
+                   th:text="|Submitted ${entry.submittedAt()}|">
+
+                    Submitted date
+
+                </p>
+
+                <!-- Customer information -->
+
+                <section class="groomer-detail-section">
+
+                    <h3>Customer Information</h3>
+
+                    <dl class="row mb-0">
+
+                        <dt class="col-sm-4">Name</dt>
+
+                        <dd class="col-sm-8"
+                            th:text="${entry.clientName()}">
+                            Client name
+                        </dd>
+
+                        <dt class="col-sm-4">Phone</dt>
+
+                        <dd class="col-sm-8"
+                            th:text="${entry.clientPhone()}">
+                            Phone
+                        </dd>
+
+                        <dt class="col-sm-4">Email</dt>
+
+                        <dd class="col-sm-8"
+                            th:text="${entry.clientEmail()}">
+                            Email
+                        </dd>
+
+                    </dl>
+
+                </section>
+
+                <!-- Dog information -->
+
+                <section class="groomer-detail-section">
+
+                    <h3>Dog Information</h3>
+
+                    <dl class="row mb-0">
+
+                        <dt class="col-sm-4">Dog name</dt>
+
+                        <dd class="col-sm-8"
+                            th:text="${entry.dogName()}">
+                            Dog name
+                        </dd>
+
+                        <dt class="col-sm-4">Weight</dt>
+
+                        <dd class="col-sm-8"
+                            th:text="${entry.weightRange()}">
+                            Weight
+                        </dd>
+
+                        <dt class="col-sm-4">Coat type</dt>
+
+                        <dd class="col-sm-8"
+                            th:text="${entry.coatType()}">
+                            Coat
+                        </dd>
+
+                        <dt class="col-sm-4">Muzzle required</dt>
+
+                        <dd class="col-sm-8">
+
+                            <span class="fw-semibold"
+                                  th:classappend="${entry.muzzleRequired()}
+                                      ? 'text-warning-emphasis'
+                                      : ''"
+                                  th:text="${entry.muzzleRequired()}
+                                      ? 'Yes'
+                                      : 'No'">
+
+                                No
+
+                            </span>
+
+                        </dd>
+
+                    </dl>
+
+                </section>
+
+                <!-- Customer notes -->
+
+                <section class="groomer-detail-section">
+
+                    <h3>Customer Notes</h3>
+
+                    <div class="groomer-customer-note"
+                         th:text="${#strings.isEmpty(entry.customerNote())}
+                             ? 'No notes provided.'
+                             : ${entry.customerNote()}">
+
+                        Customer notes
+
+                    </div>
+
+                </section>
+
+                <!-- Original estimated services -->
+
+                <section class="groomer-detail-section">
+
+                    <h3>Requested Services</h3>
+
+                    <p class="small text-muted"
+                       th:if="${entry.services().isEmpty()}">
+
+                        No estimated services are available.
+
+                    </p>
+
+                    <div class="groomer-service-row"
+                         th:each="service : ${entry.services()}">
+
+                        <span th:text="${service.serviceName()}">
+
+                            Service name
+
+                        </span>
+
+                        <strong th:text="${service.price()}">
+
+                            $0
+
+                        </strong>
+
+                    </div>
+
+                    <div class="groomer-estimated-total">
+
+                        <span>Estimated Total</span>
+
+                        <strong th:text="${entry.estimatedTotal()}">
+
+                            $0
+
+                        </strong>
+
+                    </div>
+
+                </section>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+
+                    Close
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
