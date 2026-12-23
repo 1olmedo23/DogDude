@@ -25,6 +25,7 @@ import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 import com.dogdaycare.service.GroomingCustomerIdentificationService;
 import com.dogdaycare.service.GroomingVaccineEligibilityService;
+import com.dogdaycare.service.GroomingDocumentService.InvalidDocumentException;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -258,6 +259,14 @@ public class GroomingRequestController {
             return ResponseEntity
                     .status(HttpStatus.CREATED)
                     .body(response);
+
+        } catch (InvalidDocumentException exception) {
+
+            return badRequest(
+                    "The file you uploaded could not be accepted. "
+                            + "Please return to the vaccine record step "
+                            + "and upload a valid PDF, JPEG, PNG, HEIC or HEIF file."
+            );
 
         } catch (IllegalArgumentException exception) {
 

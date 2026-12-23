@@ -123,6 +123,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
         errorBox.textContent = message;
         errorBox.hidden = false;
+
+        errorBox.scrollIntoView({
+            block: "nearest",
+            behavior: "auto"
+        });
     }
 
     function clearError() {

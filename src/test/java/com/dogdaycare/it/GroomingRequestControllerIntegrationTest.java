@@ -7,6 +7,7 @@ import com.dogdaycare.model.GroomingWeightRange;
 import com.dogdaycare.service.GroomingPricingService;
 import com.dogdaycare.service.GroomingRequestService;
 import com.dogdaycare.service.GroomingRequestService.SubmissionResult;
+import com.dogdaycare.service.GroomingDocumentService.InvalidDocumentException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -631,5 +632,33 @@ class GroomingRequestControllerIntegrationTest {
         builder.param("muzzleRequired", "false");
 
         return builder;
+    }
+
+    @Test
+    void submissionReturnsSpecificMessageForInvalidDocument()
+            throws Exception {
+
+        when(
+                requestService.submitPublicRequest(any())
+        ).thenThrow(
+                new InvalidDocumentException(
+                        "The uploaded document does not match "
+                                + "its expected file format."
+                )
+        );
+
+        mvc.perform(
+                        validMultipart()
+                                .with(csrf().asHeader())
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(
+                        jsonPath("$.message").value(
+                                "The file you uploaded could not be accepted. "
+                                        + "Please return to the vaccine record step "
+                                        + "and upload a valid PDF, JPEG, PNG, "
+                                        + "HEIC or HEIF file."
+                        )
+                );
     }
 }

@@ -51,6 +51,17 @@ public class GroomingDocumentService {
             long sizeBytes
     ) {
     }
+    // --------------------------------------------------
+// Expected vaccine document validation failure.
+// --------------------------------------------------
+
+    public static class InvalidDocumentException
+            extends IllegalArgumentException {
+
+        public InvalidDocumentException(String message) {
+            super(message);
+        }
+    }
 
     // --------------------------------------------------
     // Supported file formats.
@@ -176,7 +187,7 @@ public class GroomingDocumentService {
 
         if (file == null || file.isEmpty()) {
 
-            throw new IllegalArgumentException(
+            throw new InvalidDocumentException(
                     "Please select a vaccine record."
             );
         }
@@ -184,7 +195,7 @@ public class GroomingDocumentService {
         if (file.getSize() <= 0
                 || file.getSize() > MAX_UPLOAD_SIZE_BYTES) {
 
-            throw new IllegalArgumentException(
+            throw new InvalidDocumentException(
                     "Vaccine records cannot exceed 20 MB."
             );
         }
@@ -200,7 +211,7 @@ public class GroomingDocumentService {
 
         if (filename == null || filename.isBlank()) {
 
-            throw new IllegalArgumentException(
+            throw new InvalidDocumentException(
                     "Invalid vaccine document filename."
             );
         }
@@ -213,7 +224,7 @@ public class GroomingDocumentService {
                 || cleanedFilename.chars()
                 .anyMatch(Character::isISOControl)) {
 
-            throw new IllegalArgumentException(
+            throw new InvalidDocumentException(
                     "Invalid vaccine document filename."
             );
         }
@@ -257,9 +268,9 @@ public class GroomingDocumentService {
         };
     }
 
-    private IllegalArgumentException unsupportedFileFormat() {
+    private InvalidDocumentException unsupportedFileFormat() {
 
-        return new IllegalArgumentException(
+        return new InvalidDocumentException(
                 "Please upload a PDF, JPG, JPEG, PNG, HEIC or HEIF file."
         );
     }
@@ -314,7 +325,7 @@ public class GroomingDocumentService {
 
         if (!format.contentType.equals(normalizedContentType)) {
 
-            throw new IllegalArgumentException(
+            throw new InvalidDocumentException(
                     "The document type does not match "
                             + "the selected filename."
             );
@@ -383,7 +394,7 @@ public class GroomingDocumentService {
 
                 if (totalBytes > MAX_UPLOAD_SIZE_BYTES) {
 
-                    throw new IllegalArgumentException(
+                    throw new InvalidDocumentException(
                             "Vaccine records cannot exceed 20 MB."
                     );
                 }
@@ -398,7 +409,7 @@ public class GroomingDocumentService {
 
         if (totalBytes == 0) {
 
-            throw new IllegalArgumentException(
+            throw new InvalidDocumentException(
                     "The vaccine document is empty."
             );
         }
@@ -463,7 +474,7 @@ public class GroomingDocumentService {
 
         if (!validSignature) {
 
-            throw new IllegalArgumentException(
+            throw new InvalidDocumentException(
                     "The uploaded document does not match "
                             + "its expected file format."
             );
