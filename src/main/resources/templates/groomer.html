@@ -12,7 +12,7 @@
 
     <link rel="stylesheet" th:href="@{/css/custom.css?v=20261213}">
     <link rel="stylesheet"
-          th:href="@{/css/pages/groomer.css?v=2026122302}">
+          th:href="@{/css/pages/groomer.css?v=20261227}">
 </head>
 
 <body class="bg-light page-groomer">
@@ -515,23 +515,6 @@
 
                 </section>
 
-                <!-- Customer notes -->
-
-                <section class="groomer-detail-section">
-
-                    <h3>Customer Notes</h3>
-
-                    <div class="groomer-customer-note"
-                         th:text="${#strings.isEmpty(entry.customerNote())}
-                             ? 'No notes provided.'
-                             : ${entry.customerNote()}">
-
-                        Customer notes
-
-                    </div>
-
-                </section>
-
                 <!-- Original estimated services -->
 
                 <section class="groomer-detail-section">
@@ -571,6 +554,170 @@
                             $0
 
                         </strong>
+
+                    </div>
+
+                </section>
+
+                <!-- Customer notes -->
+
+                <section class="groomer-detail-section">
+
+                    <h3>Customer Notes</h3>
+
+                    <div class="groomer-customer-note"
+                         th:text="${#strings.isEmpty(entry.customerNote())}
+                             ? 'No notes provided.'
+                             : ${entry.customerNote()}">
+
+                        Customer notes
+
+                    </div>
+
+                </section>
+
+                <!-- Vaccine records and existing customer uploads -->
+
+                <section class="groomer-detail-section">
+
+                    <h3>Vaccine Records</h3>
+
+                    <!-- No documents available -->
+
+                    <div class="groomer-document-empty"
+                         th:if="${entry.documents().isEmpty()}">
+
+                        <strong>No records on file.</strong>
+
+                        <p class="small text-muted mb-0 mt-1">
+                            No vaccine records available.
+                            Ask client to upload current vaccine record.
+                        </p>
+
+                    </div>
+
+                    <!-- Review existing records -->
+
+                    <div th:unless="${entry.documents().isEmpty()}">
+
+                        <div class="groomer-document-list">
+
+                            <article class="groomer-document-card"
+                                     th:each="doc : ${entry.documents()}">
+
+                                <div class="groomer-document-header">
+
+                                    <div class="groomer-document-info">
+
+                                        <strong class="groomer-document-name"
+                                                th:text="${doc.filename()}">
+
+                                            Vaccine record.pdf
+
+                                        </strong>
+
+                                        <div class="small text-muted"
+                                             th:if="${not #strings.isEmpty(doc.displayName())}"
+                                             th:text="${doc.displayName()}">
+
+                                            Document display name
+
+                                        </div>
+
+                                        <div class="small text-muted"
+                                             th:text="${doc.sourceLabel()}">
+
+                                            Grooming upload
+
+                                        </div>
+
+                                    </div>
+
+                                    <!-- Recorded expiration status -->
+
+                                    <div th:switch="${doc.expirationStatus()}">
+
+                        <span th:case="'Current'"
+                              class="badge bg-success-subtle
+                                     text-success-emphasis">
+
+                            Current
+
+                        </span>
+
+                                        <span th:case="'Expired'"
+                                              class="badge bg-danger-subtle
+                                     text-danger-emphasis">
+
+                            Expired
+
+                        </span>
+
+                                        <span th:case="*"
+                                              class="badge bg-secondary-subtle
+                                     text-secondary-emphasis">
+
+                            Expiration unknown
+
+                        </span>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="groomer-document-dates">
+
+                                    <div>
+                        <span class="text-muted">
+                            Expiration date:
+                        </span>
+
+                                        <span class="fw-semibold"
+                                              th:text="${doc.expirationLabel()}">
+
+                            Not provided
+
+                        </span>
+                                    </div>
+
+                                    <div>
+                        <span class="text-muted">
+                            Uploaded:
+                        </span>
+
+                                        <span th:text="${doc.uploadedAt()}">
+
+                            Unknown
+
+                        </span>
+                                    </div>
+
+                                </div>
+
+                                <div class="groomer-document-actions">
+
+                                    <a th:if="${doc.available()}"
+                                       th:href="@{/groomer/requests/{requestId}/documents/{source}/{documentId}(requestId=${entry.id()},source=${doc.source()},documentId=${doc.id()})}"
+                                       target="_blank"
+                                       rel="noopener noreferrer"
+                                       class="btn btn-outline-primary btn-sm">
+
+                                        Open Record
+
+                                    </a>
+
+                                    <span th:unless="${doc.available()}"
+                                          class="small text-danger fw-semibold">
+
+                        File unavailable
+
+                    </span>
+
+                                </div>
+
+                            </article>
+
+                        </div>
 
                     </div>
 

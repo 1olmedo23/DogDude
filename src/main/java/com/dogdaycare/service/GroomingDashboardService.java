@@ -6,6 +6,9 @@ import com.dogdaycare.model.GroomingRequestStatus;
 import com.dogdaycare.model.GroomingServiceItem;
 import com.dogdaycare.repository.GroomingRequestRepository;
 import com.dogdaycare.repository.GroomingServiceItemRepository;
+import com.dogdaycare.service.GroomerDocumentAccessService.DocumentView;
+
+import java.util.HashMap;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,15 +32,19 @@ public class GroomingDashboardService {
 
     private final Clock businessClock;
 
+    private final GroomerDocumentAccessService documentAccessService;
+
     public GroomingDashboardService(
             GroomingRequestRepository requestRepository,
             GroomingServiceItemRepository serviceItemRepository,
-            Clock businessClock
+            Clock businessClock,
+            GroomerDocumentAccessService documentAccessService
     ) {
 
         this.requestRepository = requestRepository;
         this.serviceItemRepository = serviceItemRepository;
         this.businessClock = businessClock;
+        this.documentAccessService = documentAccessService;
     }
 
     // ==========================================
@@ -59,12 +66,25 @@ public class GroomingDashboardService {
         Map<Long, List<GroomingServiceItem>> itemsByRequest =
                 loadEstimatedItems(requestIds);
 
+        // Reuse document metadata for requests belonging
+// to the same grooming client.
+
+        Map<Long, List<DocumentView>> documentsByClient =
+                new HashMap<>();
+
         List<RequestView> pendingRequests = requests.stream()
                 .map(request -> createRequestView(
                         request,
                         itemsByRequest.getOrDefault(
                                 request.getId(),
                                 List.of()
+                        ),
+                        documentsByClient.computeIfAbsent(
+                                request.getGroomingClient().getId(),
+                                clientId -> documentAccessService
+                                        .listForClient(
+                                                request.getGroomingClient()
+                                        )
                         )
                 ))
                 .toList();
@@ -119,7 +139,8 @@ public class GroomingDashboardService {
 
     private RequestView createRequestView(
             GroomingRequest request,
-            List<GroomingServiceItem> serviceItems
+            List<GroomingServiceItem> serviceItems,
+            List<DocumentView> documents
     ) {
 
         List<ServiceItemView> services = serviceItems.stream()
@@ -173,7 +194,8 @@ public class GroomingDashboardService {
                 daycareAccountLinked,
                 submittedAt,
                 services,
-                estimatedTotal
+                estimatedTotal,
+                documents
         );
     }
 
@@ -234,7 +256,8 @@ public class GroomingDashboardService {
             boolean daycareAccountLinked,
             String submittedAt,
             List<ServiceItemView> services,
-            String estimatedTotal
+            String estimatedTotal,
+            List<DocumentView> documents
     ) {
     }
 

@@ -270,3 +270,81 @@ body.page-groomer {
             font-size: 1.15rem;
         }
     }
+
+/* ===============================
+   Grooming Document Records
+   =============================== */
+
+.page-groomer .groomer-document-list {
+    display: grid;
+    gap: 0.85rem;
+}
+
+.page-groomer .groomer-document-card {
+    padding: 1rem;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.75rem;
+}
+
+.page-groomer .groomer-document-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.page-groomer .groomer-document-info {
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
+}
+
+.page-groomer .groomer-document-name {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.page-groomer .groomer-document-dates {
+    display: grid;
+    gap: 0.35rem;
+    margin-top: 0.85rem;
+    font-size: 0.875rem;
+    color: #334155;
+}
+
+.page-groomer .groomer-document-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    margin-top: 0.85rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid #e2e8f0;
+}
+
+.page-groomer .groomer-document-empty {
+    padding: 1.25rem;
+    background: #ffffff;
+    border: 1px dashed #cbd5e1;
+    border-radius: 0.75rem;
+    text-align: center;
+    color: #475569;
+}
+
+@media (max-width: 575.98px) {
+
+    .page-groomer .groomer-document-card {
+        padding: 0.85rem;
+    }
+
+    .page-groomer .groomer-document-info {
+        flex-basis: 100%;
+    }
+
+    .page-groomer .groomer-document-actions .btn {
+        width: 100%;
+    }
+}
