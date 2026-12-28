@@ -7,6 +7,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import com.dogdaycare.model.GroomingAddOn;
+import com.dogdaycare.model.GroomingAddOnCategory;
 
 @Controller
 @RequestMapping("/groomer")
@@ -47,6 +49,16 @@ public class GroomerController {
         model.addAttribute(
                 "completedServiceCount",
                 dashboard.completedServices()
+        );
+
+        model.addAttribute(
+                "groomingAddOns",
+                GroomingAddOn.values()
+        );
+
+        model.addAttribute(
+                "groomingAddOnCategories",
+                GroomingAddOnCategory.values()
         );
 
         return "groomer";

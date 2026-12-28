@@ -165,6 +165,13 @@ public class GroomingDashboardService {
                 ? "Estimate unavailable"
                 : formatPrice(minimum, maximum);
 
+        // Preserve the customer's originally selected add-ons.
+
+        List<String> originalAddOns = serviceItems.stream()
+                .map(GroomingServiceItem::getServiceCode)
+                .filter(code -> !"BASE_GROOMING".equals(code))
+                .toList();
+
         boolean daycareAccountLinked =
                 request.getGroomingClient().getUser() != null;
 
@@ -195,7 +202,8 @@ public class GroomingDashboardService {
                 submittedAt,
                 services,
                 estimatedTotal,
-                documents
+                documents,
+                originalAddOns
         );
     }
 
@@ -257,7 +265,8 @@ public class GroomingDashboardService {
             String submittedAt,
             List<ServiceItemView> services,
             String estimatedTotal,
-            List<DocumentView> documents
+            List<DocumentView> documents,
+            List<String> originalAddOns
     ) {
     }
 
