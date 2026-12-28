@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 // ==========================================
-// Groomer service adjustment previews
+// Groomer service adjustments and scheduling
 // ==========================================
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -71,6 +71,10 @@ document.addEventListener('DOMContentLoaded', function () {
         maximumFractionDigits: 2
     });
 
+    // ==========================================
+    // Shared helpers
+    // ==========================================
+
     function formatPrice(price) {
 
         const minimum = moneyFormatter.format(
@@ -81,14 +85,83 @@ document.addEventListener('DOMContentLoaded', function () {
             price.maximum
         );
 
-        return Number(price.minimum) === Number(price.maximum)
+        return Number(price.minimum)
+        === Number(price.maximum)
             ? minimum
             : `${minimum} – ${maximum}`;
     }
 
+    async function postJson(url, body, signal) {
+
+        if (!csrfToken || !csrfHeader) {
+
+            throw new Error(
+                'Your session may have expired. '
+                + 'Please refresh the page.'
+            );
+        }
+
+        const response = await fetch(url, {
+
+            method: 'POST',
+
+            credentials: 'same-origin',
+
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                [csrfHeader]: csrfToken
+            },
+
+            body: JSON.stringify(body),
+
+            signal: signal
+
+        });
+
+        const contentType =
+            response.headers.get('content-type')
+            || '';
+
+        if (
+            response.redirected
+            || !contentType.includes('application/json')
+        ) {
+
+            throw new Error(
+                'Unable to process the request. '
+                + 'Please refresh the page.'
+            );
+        }
+
+        const result = await response.json();
+
+        if (!response.ok) {
+
+            const error = new Error(
+                result.message
+                || 'Unable to process the request.'
+            );
+
+            error.status = response.status;
+
+            throw error;
+        }
+
+        return result;
+    }
+
+    // ==========================================
+    // Initialize each grooming request
+    // ==========================================
+
     document.querySelectorAll(
         '[data-service-adjustment]'
     ).forEach(function (editor) {
+
+        const modal = editor.closest(
+            '.groomer-request-modal'
+        );
 
         const toggle = editor.querySelector(
             '[data-adjustment-toggle]'
@@ -120,8 +193,45 @@ document.addEventListener('DOMContentLoaded', function () {
             '[data-adjustment-status]'
         );
 
-        const modal = editor.closest(
-            '.groomer-request-modal'
+        const form = modal.querySelector(
+            '[data-appointment-form]'
+        );
+
+        if (!form) {
+
+            return;
+        }
+
+        const dateInput = form.querySelector(
+            '[data-appointment-date]'
+        );
+
+        const timeInput = form.querySelector(
+            '[data-appointment-time]'
+        );
+
+        const overlapMessage = form.querySelector(
+            '[data-appointment-overlap]'
+        );
+
+        const slotStatus = form.querySelector(
+            '[data-appointment-slot-status]'
+        );
+
+        const appointmentTotal = form.querySelector(
+            '[data-appointment-total]'
+        );
+
+        const pricingStatus = form.querySelector(
+            '[data-appointment-pricing-status]'
+        );
+
+        const approvalError = form.querySelector(
+            '[data-appointment-error]'
+        );
+
+        const approveButton = form.querySelector(
+            '[data-appointment-approve]'
         );
 
         const originalChoices = new Set(
@@ -130,11 +240,26 @@ document.addEventListener('DOMContentLoaded', function () {
                 .map(choice => choice.value)
         );
 
-        let activeRequest = null;
+        let activeEstimateRequest = null;
+
+        let activeOverlapRequest = null;
+
+        let previewReady = false;
+
+        let slotReady = false;
+
+        let submitting = false;
 
         // ==========================================
-        // Restore original selected services
+        // Read currently selected services
         // ==========================================
+
+        function selectedAddOns() {
+
+            return choices
+                .filter(choice => choice.checked)
+                .map(choice => choice.value);
+        }
 
         function restoreOriginalChoices() {
 
@@ -145,28 +270,76 @@ document.addEventListener('DOMContentLoaded', function () {
                 );
 
             });
+        }
 
+        function updateApproveButton() {
+
+            approveButton.disabled =
+                submitting
+                || !previewReady
+                || !slotReady
+                || !dateInput.value
+                || !timeInput.value;
+        }
+
+        function clearApprovalError() {
+
+            approvalError.hidden = true;
+
+            approvalError.textContent = '';
+        }
+
+        function showApprovalError(message) {
+
+            approvalError.textContent = message;
+
+            approvalError.hidden = false;
         }
 
         // ==========================================
-        // Cancel an outstanding estimate request
+        // Manage outstanding requests
         // ==========================================
 
         function cancelEstimate() {
 
-            if (activeRequest) {
+            if (activeEstimateRequest) {
 
-                activeRequest.abort();
+                activeEstimateRequest.abort();
 
-                activeRequest = null;
-
+                activeEstimateRequest = null;
             }
+        }
 
+        function cancelOverlapCheck() {
+
+            if (activeOverlapRequest) {
+
+                activeOverlapRequest.abort();
+
+                activeOverlapRequest = null;
+            }
         }
 
         // ==========================================
-        // Display updated service breakdown
+        // Display pricing information
         // ==========================================
+
+        function showPricingStatus(message, isError) {
+
+            status.textContent = message;
+
+            pricingStatus.textContent = message;
+
+            status.classList.toggle(
+                'text-danger',
+                isError
+            );
+
+            pricingStatus.classList.toggle(
+                'text-danger',
+                isError
+            );
+        }
 
         function renderEstimate(estimate) {
 
@@ -191,152 +364,244 @@ document.addEventListener('DOMContentLoaded', function () {
                 row.append(name, price);
 
                 itemsContainer.appendChild(row);
-
             });
 
-            total.textContent = formatPrice(
+            const formattedTotal = formatPrice(
                 estimate.total
             );
 
+            total.textContent = formattedTotal;
+
+            appointmentTotal.textContent = formattedTotal;
         }
 
         // ==========================================
-        // Request updated estimate from server
+        // Recalculate the current service estimate
         // ==========================================
 
         async function refreshEstimate() {
 
             cancelEstimate();
 
-            const addOns = choices
-                .filter(choice => choice.checked)
-                .map(choice => choice.value);
+            previewReady = false;
+
+            updateApproveButton();
 
             itemsContainer.replaceChildren();
 
             total.textContent = '—';
 
-            status.classList.remove('text-danger');
+            appointmentTotal.textContent = '—';
 
-            status.textContent = 'Calculating estimate…';
-
-            if (!csrfToken || !csrfHeader) {
-
-                status.classList.add('text-danger');
-
-                status.textContent =
-                    'Your session may have expired. '
-                    + 'Please refresh the page.';
-
-                return;
-
-            }
+            showPricingStatus(
+                'Calculating estimate…',
+                false
+            );
 
             const controller = new AbortController();
 
-            activeRequest = controller;
+            activeEstimateRequest = controller;
 
             try {
 
-                const response = await fetch(
+                const estimate = await postJson(
                     editor.dataset.estimateUrl,
                     {
-                        method: 'POST',
-
-                        credentials: 'same-origin',
-
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json',
-                            [csrfHeader]: csrfToken
-                        },
-
-                        body: JSON.stringify({
-                            addOns: addOns
-                        }),
-
-                        signal: controller.signal
-                    }
+                        addOns: selectedAddOns()
+                    },
+                    controller.signal
                 );
-
-                const contentType =
-                    response.headers.get('content-type')
-                    || '';
-
-                if (
-                    response.redirected
-                    || !contentType.includes('application/json')
-                ) {
-
-                    throw new Error(
-                        'Unable to calculate the estimate. '
-                        + 'Please refresh the page.'
-                    );
-
-                }
-
-                const result = await response.json();
-
-                // Ignore outdated responses.
 
                 if (
                     controller.signal.aborted
-                    || activeRequest !== controller
+                    || activeEstimateRequest !== controller
                 ) {
 
                     return;
-
                 }
 
-                if (!response.ok) {
+                renderEstimate(estimate);
 
-                    throw new Error(
-                        result.message
-                        || 'Unable to calculate the estimate.'
-                    );
+                previewReady = true;
 
-                }
-
-                renderEstimate(result);
-
-                status.textContent = '';
+                showPricingStatus('', false);
 
             } catch (error) {
 
                 if (
                     error.name === 'AbortError'
-                    || activeRequest !== controller
+                    || activeEstimateRequest !== controller
                 ) {
 
                     return;
-
                 }
 
-                status.classList.add('text-danger');
-
-                status.textContent =
+                showPricingStatus(
                     error.message
-                    || 'Unable to calculate the estimate.';
-
-                total.textContent = '—';
+                    || 'Unable to calculate the estimate.',
+                    true
+                );
 
             } finally {
 
-                if (activeRequest === controller) {
+                if (activeEstimateRequest === controller) {
 
-                    activeRequest = null;
+                    activeEstimateRequest = null;
 
+                    updateApproveButton();
                 }
-
             }
-
         }
 
         // ==========================================
-        // Close and discard unsaved adjustments
+        // Appointment overlap information
         // ==========================================
 
-        function closeAdjustment() {
+        function showSlotStatus(message, isError) {
+
+            slotStatus.textContent = message;
+
+            slotStatus.hidden = !message;
+
+            slotStatus.classList.toggle(
+                'text-danger',
+                isError
+            );
+
+            slotStatus.classList.toggle(
+                'text-muted',
+                !isError
+            );
+        }
+
+        async function checkOverlappingAppointments() {
+
+            cancelOverlapCheck();
+
+            slotReady = false;
+
+            updateApproveButton();
+
+            overlapMessage.hidden = true;
+
+            overlapMessage.textContent = '';
+
+            showSlotStatus('', false);
+
+            clearApprovalError();
+
+            if (!dateInput.value || !timeInput.value) {
+
+                return;
+            }
+
+            showSlotStatus(
+                'Checking existing appointments…',
+                false
+            );
+
+            const controller = new AbortController();
+
+            activeOverlapRequest = controller;
+
+            try {
+
+                const result = await postJson(
+                    form.dataset.overlapUrl,
+                    {
+                        appointmentDate: dateInput.value,
+                        appointmentTime: timeInput.value
+                    },
+                    controller.signal
+                );
+
+                if (
+                    controller.signal.aborted
+                    || activeOverlapRequest !== controller
+                ) {
+
+                    return;
+                }
+
+                const dogNames = result.dogNames || [];
+
+                if (dogNames.length > 0) {
+
+                    const names = new Intl.ListFormat(
+                        'en-US',
+                        {
+                            style: 'long',
+                            type: 'conjunction'
+                        }
+                    ).format(dogNames);
+
+                    overlapMessage.textContent =
+                        `You have ${names} scheduled `
+                        + 'for this date and time.';
+
+                    overlapMessage.hidden = false;
+                }
+
+                // Overlapping appointments are informational.
+                // They do not prevent approval.
+
+                slotReady = true;
+
+                showSlotStatus('', false);
+
+            } catch (error) {
+
+                if (
+                    error.name === 'AbortError'
+                    || activeOverlapRequest !== controller
+                ) {
+
+                    return;
+                }
+
+                // A failed availability lookup must not
+                // act as an appointment capacity restriction.
+
+                if (
+                    error.status !== 400
+                    && error.status !== 404
+                    && error.status !== 409
+                    && error.status !== 403
+                    && error.status !== 401
+                ) {
+
+                    slotReady = true;
+
+                    showSlotStatus(
+                        'Existing appointments could not be checked. '
+                        + 'You can still submit for approval.',
+                        true
+                    );
+
+                } else {
+
+                    showSlotStatus(
+                        error.message,
+                        true
+                    );
+                }
+
+            } finally {
+
+                if (activeOverlapRequest === controller) {
+
+                    activeOverlapRequest = null;
+
+                    updateApproveButton();
+                }
+            }
+        }
+
+        // ==========================================
+        // Open or discard service adjustments
+        // ==========================================
+
+        function closeAdjustment(recalculate) {
 
             cancelEstimate();
 
@@ -346,40 +611,53 @@ document.addEventListener('DOMContentLoaded', function () {
 
             toggle.textContent = 'Adjust Services';
 
-            toggle.setAttribute('aria-expanded', 'false');
+            toggle.setAttribute(
+                'aria-expanded',
+                'false'
+            );
 
             itemsContainer.replaceChildren();
 
-            status.textContent = '';
-
-            status.classList.remove('text-danger');
-
             total.textContent = '—';
 
-        }
+            showPricingStatus('', false);
 
-        // ==========================================
-        // Expand adjustment interface
-        // ==========================================
+            previewReady = false;
+
+            appointmentTotal.textContent = '—';
+
+            updateApproveButton();
+
+            if (recalculate) {
+
+                refreshEstimate();
+            }
+        }
 
         toggle.addEventListener('click', function () {
 
-            if (!panel.hidden) {
-
-                closeAdjustment();
+            if (submitting) {
 
                 return;
+            }
 
+            if (!panel.hidden) {
+
+                closeAdjustment(true);
+
+                return;
             }
 
             panel.hidden = false;
 
             toggle.textContent = 'Cancel Adjustments';
 
-            toggle.setAttribute('aria-expanded', 'true');
+            toggle.setAttribute(
+                'aria-expanded',
+                'true'
+            );
 
             refreshEstimate();
-
         });
 
         // ==========================================
@@ -389,8 +667,6 @@ document.addEventListener('DOMContentLoaded', function () {
         choices.forEach(function (choice) {
 
             choice.addEventListener('change', function () {
-
-                // Only one nail service is permitted.
 
                 if (
                     choice.checked
@@ -405,44 +681,180 @@ document.addEventListener('DOMContentLoaded', function () {
                         ) {
 
                             other.checked = false;
-
                         }
-
                     });
-
                 }
 
+                clearApprovalError();
+
                 refreshEstimate();
-
             });
-
         });
-
-        // ==========================================
-        // Restore customer selection
-        // ==========================================
 
         resetButton.addEventListener('click', function () {
 
             restoreOriginalChoices();
 
-            refreshEstimate();
+            clearApprovalError();
 
+            refreshEstimate();
         });
 
         // ==========================================
-        // Reset when closing request details
+        // Check date and time selections
         // ==========================================
 
-        if (modal) {
+        dateInput.addEventListener(
+            'change',
+            checkOverlappingAppointments
+        );
 
-            modal.addEventListener(
-                'hidden.bs.modal',
-                closeAdjustment
-            );
+        timeInput.addEventListener(
+            'change',
+            checkOverlappingAppointments
+        );
 
+        // ==========================================
+        // Disable inputs during appointment approval
+        // ==========================================
+
+        function setSubmitting(value) {
+
+            submitting = value;
+
+            dateInput.disabled = value;
+
+            timeInput.disabled = value;
+
+            toggle.disabled = value;
+
+            resetButton.disabled = value;
+
+            choices.forEach(function (choice) {
+
+                choice.disabled = value;
+            });
+
+            approveButton.textContent = value
+                ? 'Approving…'
+                : 'Approve & Schedule';
+
+            updateApproveButton();
         }
 
-    });
+        // ==========================================
+        // Approve and schedule the request
+        // ==========================================
 
+        form.addEventListener('submit', async function (event) {
+
+            event.preventDefault();
+
+            if (
+                submitting
+                || !previewReady
+                || !slotReady
+                || !form.reportValidity()
+            ) {
+
+                return;
+            }
+
+            clearApprovalError();
+
+            // Capture selected values before disabling inputs.
+
+            const approval = {
+
+                appointmentDate: dateInput.value,
+
+                appointmentTime: timeInput.value,
+
+                addOns: selectedAddOns()
+
+            };
+
+            setSubmitting(true);
+
+            try {
+
+                await postJson(
+                    form.dataset.approvalUrl,
+                    approval
+                );
+
+                // The request is now scheduled.
+                // Refresh the dashboard and its counts.
+
+                window.location.reload();
+
+            } catch (error) {
+
+                showApprovalError(
+                    error.message
+                    || 'Unable to approve this appointment.'
+                );
+
+                if (error.status === 409) {
+
+                    previewReady = false;
+                }
+
+                setSubmitting(false);
+            }
+        });
+
+        // ==========================================
+        // Request modal lifecycle
+        // ==========================================
+
+        modal.addEventListener(
+            'shown.bs.modal',
+            function () {
+
+                // Calculate even when the groomer does not
+                // need to manually adjust the services.
+
+                refreshEstimate();
+            }
+        );
+
+        modal.addEventListener(
+            'hide.bs.modal',
+            function (event) {
+
+                // Keep approval feedback visible while
+                // the server is processing the request.
+
+                if (submitting) {
+
+                    event.preventDefault();
+                }
+            }
+        );
+
+        modal.addEventListener(
+            'hidden.bs.modal',
+            function () {
+
+                cancelOverlapCheck();
+
+                closeAdjustment(false);
+
+                form.reset();
+
+                slotReady = false;
+
+                overlapMessage.hidden = true;
+
+                overlapMessage.textContent = '';
+
+                showSlotStatus('', false);
+
+                clearApprovalError();
+
+                updateApproveButton();
+            }
+        );
+    });
 });

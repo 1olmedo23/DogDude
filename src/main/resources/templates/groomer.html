@@ -691,7 +691,8 @@
                             </div>
 
                             <p class="small text-muted mt-3 mb-3">
-                                Preview only. No changes are saved yet.
+                                Selected services will be saved when the
+                                appointment is approved.
                             </p>
 
                             <button type="button"
@@ -872,6 +873,135 @@
 
                 </section>
 
+                <!-- Appointment scheduling -->
+
+                <section class="groomer-detail-section"
+                         th:unless="${entry.services().isEmpty()}">
+
+                    <h3>Schedule Appointment</h3>
+
+                    <form data-appointment-form
+                          th:attr="data-approval-url=@{/groomer/requests/{requestId}/approve(requestId=${entry.id()})},
+                   data-overlap-url=@{/groomer/requests/{requestId}/overlaps(requestId=${entry.id()})}">
+
+                        <div class="row g-3 mb-3">
+
+                            <!-- Appointment date -->
+
+                            <div class="col-12 col-sm-6">
+
+                                <label class="form-label fw-semibold"
+                                       th:for="|appointmentDate-${entry.id()}|">
+
+                                    Appointment Date
+
+                                </label>
+
+                                <input type="date"
+                                       class="form-control"
+                                       th:id="|appointmentDate-${entry.id()}|"
+                                       data-appointment-date
+                                       required>
+
+                            </div>
+
+                            <!-- Appointment time -->
+
+                            <div class="col-12 col-sm-6">
+
+                                <label class="form-label fw-semibold"
+                                       th:for="|appointmentTime-${entry.id()}|">
+
+                                    Appointment Time
+
+                                </label>
+
+                                <input type="time"
+                                       class="form-control"
+                                       th:id="|appointmentTime-${entry.id()}|"
+                                       data-appointment-time
+                                       step="60"
+                                       required>
+
+                            </div>
+
+                        </div>
+
+                        <p class="small text-muted mb-3">
+                            All appointment times are local Seattle time.
+                        </p>
+
+                        <!-- Informational overlapping appointments -->
+
+                        <div class="bg-primary-subtle
+                    text-primary-emphasis
+                    border border-primary-subtle
+                    rounded-3 p-3 mb-3"
+                             data-appointment-overlap
+                             role="status"
+                             aria-live="polite"
+                             hidden>
+
+                        </div>
+
+                        <div class="small mb-3"
+                             data-appointment-slot-status
+                             role="status"
+                             aria-live="polite"
+                             hidden>
+
+                        </div>
+
+                        <!-- Agreed estimate preview -->
+
+                        <div class="border rounded-3
+                    bg-white p-3 mb-3">
+
+                            <div class="d-flex justify-content-between
+                        align-items-center gap-3">
+
+                                <strong>Agreed Estimated Total</strong>
+
+                                <strong class="groomer-request-price"
+                                        data-appointment-total>
+
+                                    —
+
+                                </strong>
+
+                            </div>
+
+                            <div class="small text-muted mt-2"
+                                 data-appointment-pricing-status
+                                 role="status"
+                                 aria-live="polite">
+
+                            </div>
+
+                        </div>
+
+                        <!-- Approval feedback -->
+
+                        <div class="text-danger small fw-semibold mb-3"
+                             data-appointment-error
+                             role="alert"
+                             hidden>
+
+                        </div>
+
+                        <button type="submit"
+                                class="btn btn-success w-100"
+                                data-appointment-approve
+                                disabled>
+
+                            Approve &amp; Schedule
+
+                        </button>
+
+                    </form>
+
+                </section>
+
             </div>
 
             <div class="modal-footer">
@@ -895,7 +1025,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 <script th:src="@{/js/custom.js?v=20261213}"></script>
-<script th:src="@{/js/pages/groomer.js?v=2026122702}"></script>
+<script th:src="@{/js/pages/groomer.js?v=2026122801}"></script>
 
 </body>
 </html>
