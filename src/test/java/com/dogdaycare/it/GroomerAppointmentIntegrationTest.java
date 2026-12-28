@@ -19,6 +19,9 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.web.servlet.ResultActions;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -275,6 +278,32 @@ class GroomerAppointmentIntegrationTest {
         request.setAppointmentTime(time);
 
         requestRepository.saveAndFlush(request);
+    }
+
+    private String denialUrl(Long id) {
+
+        return "/groomer/requests/" + id + "/deny";
+    }
+
+    private String denialBody(String reason)
+            throws Exception {
+
+        return objectMapper.writeValueAsString(
+                Map.of("reason", reason)
+        );
+    }
+
+    private ResultActions submitDenial(String body)
+            throws Exception {
+
+        return mvc.perform(
+                post(denialUrl(requestId))
+                        .with(csrf().asHeader())
+                        .contentType(
+                                MediaType.APPLICATION_JSON
+                        )
+                        .content(body)
+        );
     }
 
     // ==========================================
@@ -946,5 +975,387 @@ class GroomerAppointmentIntegrationTest {
                                 .content(overlapBody())
                 )
                 .andExpect(status().isForbidden());
+    }
+
+    // ==========================================
+// Denial test 1: Groomer and admin access
+// Two separate test cases
+// ==========================================
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "GROOMER",
+            "ADMIN"
+    })
+    void deniesRequestAndPreservesOriginalEstimate(
+            String role
+    ) throws Exception {
+
+        String reason =
+                "Unable to accommodate the requested services.";
+
+        mvc.perform(
+                        post(denialUrl(requestId))
+                                .with(
+                                        user("authorized-user")
+                                                .roles(role)
+                                )
+                                .with(csrf().asHeader())
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content(
+                                        denialBody(
+                                                "  " + reason + "  "
+                                        )
+                                )
+                )
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.status")
+                                .value("DENIED")
+                )
+                .andExpect(
+                        jsonPath("$.denialReason")
+                                .value(reason)
+                );
+
+        flushAndClear();
+
+        GroomingRequest denied = requestRepository
+                .findById(requestId)
+                .orElseThrow();
+
+        assertThat(denied.getStatus())
+                .isEqualTo(GroomingRequestStatus.DENIED);
+
+        assertThat(denied.getDenialReason())
+                .isEqualTo(reason);
+
+        assertThat(denied.getAppointmentDate())
+                .isNull();
+
+        assertThat(denied.getAppointmentTime())
+                .isNull();
+
+        var items = serviceItemRepository
+                .findByGroomingRequestIdOrderByIdAsc(
+                        requestId
+                );
+
+        assertThat(items)
+                .hasSize(3)
+                .allMatch(item ->
+                        item.getPricingStage()
+                                == GroomingPricingStage.ESTIMATED
+                );
+
+        assertThat(items)
+                .extracting(
+                        GroomingServiceItem::getServiceCode
+                )
+                .containsExactly(
+                        "BASE_GROOMING",
+                        "HAIRCUT",
+                        "NAIL_TRIM_AND_GRIND"
+                );
+
+        assertThat(items)
+                .extracting(
+                        GroomingServiceItem::getMinimumPrice
+                )
+                .usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(
+                        new BigDecimal("95.00"),
+                        new BigDecimal("45.00"),
+                        new BigDecimal("25.00")
+                );
+
+        assertThat(items)
+                .extracting(
+                        GroomingServiceItem::getMaximumPrice
+                )
+                .usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(
+                        new BigDecimal("95.00"),
+                        new BigDecimal("140.00"),
+                        new BigDecimal("25.00")
+                );
+    }
+
+// ==========================================
+// Denial test 2: Missing or invalid reasons
+// Four separate test cases
+// ==========================================
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{}",
+            "{\"reason\":null}",
+            "{\"reason\":\"   \"}",
+            "{invalid json"
+    })
+    @WithMockUser(roles = "GROOMER")
+    void rejectsInvalidDenialReasons(String body)
+            throws Exception {
+
+        submitDenial(body)
+                .andExpect(status().isBadRequest())
+                .andExpect(
+                        jsonPath("$.message").exists()
+                );
+
+        assertRequestStillPending();
+    }
+
+// ==========================================
+// Denial test 3: Reason length restriction
+// ==========================================
+
+    @Test
+    @WithMockUser(roles = "GROOMER")
+    void rejectsExcessivelyLongDenialReason()
+            throws Exception {
+
+        submitDenial(
+                denialBody("x".repeat(501))
+        )
+                .andExpect(status().isBadRequest());
+
+        assertRequestStillPending();
+    }
+
+// ==========================================
+// Denial test 4: Scheduled appointment
+// cannot be denied
+// ==========================================
+
+    @Test
+    @WithMockUser(roles = "GROOMER")
+    void cannotDenyScheduledAppointment()
+            throws Exception {
+
+        mvc.perform(
+                        post(approvalUrl(requestId))
+                                .with(csrf().asHeader())
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content(
+                                        approvalBody(
+                                                List.of("HAIRCUT")
+                                        )
+                                )
+                )
+                .andExpect(status().isOk());
+
+        flushAndClear();
+
+        submitDenial(
+                denialBody("Test denial reason.")
+        )
+                .andExpect(status().isConflict());
+
+        GroomingRequest scheduled = requestRepository
+                .findById(requestId)
+                .orElseThrow();
+
+        assertThat(scheduled.getStatus())
+                .isEqualTo(GroomingRequestStatus.SCHEDULED);
+
+        assertThat(scheduled.getDenialReason())
+                .isNull();
+
+        assertThat(scheduled.getAppointmentDate())
+                .isEqualTo(appointmentDate);
+
+        assertThat(scheduled.getAppointmentTime())
+                .isEqualTo(appointmentTime);
+
+        assertThat(serviceItemRepository
+                .findByGroomingRequestIdAndPricingStageOrderByIdAsc(
+                        requestId,
+                        GroomingPricingStage.AGREED
+                ))
+                .hasSize(2);
+    }
+
+// ==========================================
+// Denial test 5: Duplicate denial
+// ==========================================
+
+    @Test
+    @WithMockUser(roles = "GROOMER")
+    void cannotDenySameRequestTwice()
+            throws Exception {
+
+        submitDenial(
+                denialBody("Original denial reason.")
+        )
+                .andExpect(status().isOk());
+
+        flushAndClear();
+
+        submitDenial(
+                denialBody("Replacement denial reason.")
+        )
+                .andExpect(status().isConflict());
+
+        GroomingRequest denied = requestRepository
+                .findById(requestId)
+                .orElseThrow();
+
+        assertThat(denied.getStatus())
+                .isEqualTo(GroomingRequestStatus.DENIED);
+
+        assertThat(denied.getDenialReason())
+                .isEqualTo("Original denial reason.");
+    }
+
+// ==========================================
+// Denial test 6: Unknown request
+// ==========================================
+
+    @Test
+    @WithMockUser(roles = "GROOMER")
+    void cannotDenyUnknownRequest()
+            throws Exception {
+
+        mvc.perform(
+                        post(denialUrl(-1L))
+                                .with(csrf().asHeader())
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content(
+                                        denialBody("Test reason.")
+                                )
+                )
+                .andExpect(status().isNotFound());
+    }
+
+// ==========================================
+// Denial test 7: Unauthorized roles
+// Two separate test cases
+// ==========================================
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "CUSTOMER",
+            "EMPLOYEE"
+    })
+    void unauthorizedRolesCannotDenyRequest(
+            String role
+    ) throws Exception {
+
+        mvc.perform(
+                        post(denialUrl(requestId))
+                                .with(
+                                        user("unauthorized-user")
+                                                .roles(role)
+                                )
+                                .with(csrf().asHeader())
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content(
+                                        denialBody("Test reason.")
+                                )
+                )
+                .andExpect(status().isForbidden());
+
+        assertRequestStillPending();
+    }
+
+// ==========================================
+// Denial test 8: Anonymous access
+// ==========================================
+
+    @Test
+    void anonymousCannotDenyRequest()
+            throws Exception {
+
+        submitDenial(
+                denialBody("Test reason.")
+        )
+                .andExpect(status().is3xxRedirection())
+                .andExpect(
+                        redirectedUrlPattern("**/login")
+                );
+
+        assertRequestStillPending();
+    }
+
+// ==========================================
+// Denial test 9: CSRF protection
+// ==========================================
+
+    @Test
+    @WithMockUser(roles = "GROOMER")
+    void denialRequiresCsrfToken()
+            throws Exception {
+
+        mvc.perform(
+                        post(denialUrl(requestId))
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content(
+                                        denialBody("Test reason.")
+                                )
+                )
+                .andExpect(status().isForbidden());
+
+        assertRequestStillPending();
+    }
+
+    // ==========================================
+// Dashboard removes denied requests
+// ==========================================
+
+    @Test
+    @WithMockUser(roles = "GROOMER")
+    void dashboardRemovesDeniedRequest()
+            throws Exception {
+
+        // The pending request initially has a denial interface.
+
+        mvc.perform(
+                        get("/groomer")
+                )
+                .andExpect(status().isOk())
+                .andExpect(
+                        content().string(
+                                containsString(
+                                        denialUrl(requestId)
+                                )
+                        )
+                );
+
+        // Deny the request.
+
+        submitDenial(
+                denialBody("Unable to accommodate this request.")
+        )
+                .andExpect(status().isOk());
+
+        flushAndClear();
+
+        // The denied request must not appear in
+        // the pending requests dashboard.
+
+        mvc.perform(
+                        get("/groomer")
+                )
+                .andExpect(status().isOk())
+                .andExpect(
+                        content().string(
+                                not(
+                                        containsString(
+                                                denialUrl(requestId)
+                                        )
+                                )
+                        )
+                );
     }
 }

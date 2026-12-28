@@ -276,11 +276,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
             approveButton.disabled =
                 submitting
+                || modal.dataset.lifecycleBusy === 'true'
                 || !previewReady
                 || !slotReady
                 || !dateInput.value
                 || !timeInput.value;
         }
+
+        modal.addEventListener(
+            'groomer:lifecycle-busy',
+            updateApproveButton
+        );
 
         function clearApprovalError() {
 
@@ -722,6 +728,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
             submitting = value;
 
+            modal.dataset.lifecycleBusy = String(value);
+
+            modal.dispatchEvent(
+                new Event('groomer:lifecycle-busy')
+            );
+
             dateInput.disabled = value;
 
             timeInput.disabled = value;
@@ -752,6 +764,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (
                 submitting
+                || modal.dataset.lifecycleBusy === 'true'
                 || !previewReady
                 || !slotReady
                 || !form.reportValidity()
@@ -856,5 +869,256 @@ document.addEventListener('DOMContentLoaded', function () {
                 updateApproveButton();
             }
         );
+    });
+
+    // ==========================================
+// Grooming request denial
+// ==========================================
+
+    document.querySelectorAll(
+        '[data-denial-form]'
+    ).forEach(function (form) {
+
+        const modal = form.closest(
+            '.groomer-request-modal'
+        );
+
+        const toggle = modal.querySelector(
+            '[data-denial-toggle]'
+        );
+
+        const reasonInput = form.querySelector(
+            '[data-denial-reason]'
+        );
+
+        const characterCount = form.querySelector(
+            '[data-denial-character-count]'
+        );
+
+        const cancelButton = form.querySelector(
+            '[data-denial-cancel]'
+        );
+
+        const confirmButton = form.querySelector(
+            '[data-denial-confirm]'
+        );
+
+        const errorMessage = form.querySelector(
+            '[data-denial-error]'
+        );
+
+        let denying = false;
+
+        // ==========================================
+        // Update denial controls
+        // ==========================================
+
+        function updateDenialControls() {
+
+            const busy =
+                denying
+                || modal.dataset.lifecycleBusy === 'true';
+
+            const reason = reasonInput.value.trim();
+
+            characterCount.textContent =
+                reasonInput.value.length;
+
+            toggle.disabled = busy;
+
+            reasonInput.disabled = busy;
+
+            cancelButton.disabled = busy;
+
+            confirmButton.disabled =
+                busy
+                || reason.length === 0
+                || reason.length > 500;
+        }
+
+        modal.addEventListener(
+            'groomer:lifecycle-busy',
+            updateDenialControls
+        );
+
+        function clearDenialError() {
+
+            errorMessage.textContent = '';
+
+            errorMessage.hidden = true;
+        }
+
+        function showDenialError(message) {
+
+            errorMessage.textContent = message;
+
+            errorMessage.hidden = false;
+        }
+
+        function setDenying(value) {
+
+            denying = value;
+
+            modal.dataset.lifecycleBusy =
+                String(value);
+
+            confirmButton.textContent = value
+                ? 'Denying…'
+                : 'Confirm Denial';
+
+            modal.dispatchEvent(
+                new Event('groomer:lifecycle-busy')
+            );
+
+            updateDenialControls();
+        }
+
+        // ==========================================
+        // Close denial form
+        // ==========================================
+
+        function closeDenialForm() {
+
+            if (denying) {
+
+                return;
+            }
+
+            form.reset();
+
+            form.hidden = true;
+
+            toggle.textContent = 'Deny Request';
+
+            toggle.setAttribute(
+                'aria-expanded',
+                'false'
+            );
+
+            clearDenialError();
+
+            updateDenialControls();
+        }
+
+        // ==========================================
+        // Display denial form
+        // ==========================================
+
+        toggle.addEventListener('click', function () {
+
+            if (modal.dataset.lifecycleBusy === 'true') {
+
+                return;
+            }
+
+            if (!form.hidden) {
+
+                closeDenialForm();
+
+                return;
+            }
+
+            form.hidden = false;
+
+            toggle.textContent = 'Close Denial Form';
+
+            toggle.setAttribute(
+                'aria-expanded',
+                'true'
+            );
+
+            updateDenialControls();
+
+            reasonInput.focus();
+        });
+
+        reasonInput.addEventListener('input', function () {
+
+            clearDenialError();
+
+            updateDenialControls();
+        });
+
+        cancelButton.addEventListener(
+            'click',
+            closeDenialForm
+        );
+
+        // ==========================================
+        // Submit denial
+        // ==========================================
+
+        form.addEventListener('submit', async function (event) {
+
+            event.preventDefault();
+
+            if (
+                denying
+                || modal.dataset.lifecycleBusy === 'true'
+            ) {
+
+                return;
+            }
+
+            const reason = reasonInput.value.trim();
+
+            if (!reason || reason.length > 500) {
+
+                showDenialError(
+                    'Please enter a valid denial reason.'
+                );
+
+                return;
+            }
+
+            clearDenialError();
+
+            setDenying(true);
+
+            try {
+
+                await postJson(
+                    form.dataset.denialUrl,
+                    {
+                        reason: reason
+                    }
+                );
+
+                // Refresh request cards and dashboard counts.
+
+                window.location.reload();
+
+            } catch (error) {
+
+                showDenialError(
+                    error.message
+                    || 'Unable to deny this request.'
+                );
+
+                setDenying(false);
+            }
+        });
+
+        // ==========================================
+        // Reset when closing request details
+        // ==========================================
+
+        modal.addEventListener(
+            'hide.bs.modal',
+            function (event) {
+
+                if (denying) {
+
+                    event.preventDefault();
+                }
+            }
+        );
+
+        modal.addEventListener(
+            'hidden.bs.modal',
+            closeDenialForm
+        );
+
+        updateDenialControls();
     });
 });

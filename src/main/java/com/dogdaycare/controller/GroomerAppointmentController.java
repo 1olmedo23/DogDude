@@ -10,6 +10,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import com.dogdaycare.service.GroomingAppointmentService.DenialResult;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -50,6 +51,29 @@ public class GroomerAppointmentController {
                         form.appointmentDate(),
                         form.appointmentTime(),
                         form.addOns()
+                );
+
+        return ResponseEntity.ok(result);
+    }
+
+    // ==========================================
+// Deny a grooming request
+// ==========================================
+
+    @PostMapping(
+            value = "/{requestId}/deny",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<DenialResult> denyRequest(
+            @PathVariable Long requestId,
+            @RequestBody DenialRequest form
+    ) {
+
+        DenialResult result =
+                appointmentService.denyRequest(
+                        requestId,
+                        form.reason()
                 );
 
         return ResponseEntity.ok(result);
@@ -133,6 +157,11 @@ public class GroomerAppointmentController {
 
     public record OverlapResponse(
             List<String> dogNames
+    ) {
+    }
+
+    public record DenialRequest(
+            String reason
     ) {
     }
 }

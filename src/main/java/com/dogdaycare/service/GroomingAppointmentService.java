@@ -168,6 +168,70 @@ public class GroomingAppointmentService {
     }
 
     // ==========================================
+// Deny a pending grooming request
+// ==========================================
+
+    public DenialResult denyRequest(
+            Long requestId,
+            String reason
+    ) {
+
+        GroomingRequest request = requestRepository
+                .findByIdForUpdate(requestId)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Grooming request not found."
+                        )
+                );
+
+        // Only pending requests can be denied.
+
+        if (request.getStatus()
+                != GroomingRequestStatus.PENDING) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Only pending grooming requests can be denied."
+            );
+        }
+
+        if (reason == null || reason.isBlank()) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Please provide a reason for denying the request."
+            );
+        }
+
+        String denialReason = reason.strip();
+
+        if (denialReason.length() > 500) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "The denial reason cannot exceed 500 characters."
+            );
+        }
+
+        // Preserve the original request and estimated services.
+
+        request.setDenialReason(denialReason);
+
+        request.setStatus(
+                GroomingRequestStatus.DENIED
+        );
+
+        requestRepository.save(request);
+
+        return new DenialResult(
+                request.getId(),
+                request.getStatus(),
+                request.getDenialReason()
+        );
+    }
+
+    // ==========================================
 // Find appointments scheduled at the same time
 // ==========================================
 
@@ -422,6 +486,13 @@ public class GroomingAppointmentService {
             LocalTime appointmentTime,
             GroomingRequestStatus status,
             GroomingPriceRange agreedTotal
+    ) {
+    }
+
+    public record DenialResult(
+            Long requestId,
+            GroomingRequestStatus status,
+            String denialReason
     ) {
     }
 }
