@@ -47,6 +47,11 @@ public class GroomerController {
         );
 
         model.addAttribute(
+                "appointmentDays",
+                dashboard.appointmentDays()
+        );
+
+        model.addAttribute(
                 "completedServiceCount",
                 dashboard.completedServices()
         );

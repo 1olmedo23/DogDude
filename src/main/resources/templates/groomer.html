@@ -301,6 +301,7 @@
         </section>
 
         <!-- Appointments -->
+
         <section class="tab-pane fade"
                  id="appointments"
                  role="tabpanel"
@@ -308,10 +309,166 @@
 
             <div class="groomer-panel">
 
-                <h2>Upcoming Appointments</h2>
+                <h2>Grooming Appointments</h2>
 
-                <div class="groomer-empty-state">
-                    No upcoming grooming appointments.
+                <!-- Empty state -->
+
+                <div class="groomer-empty-state"
+                     th:if="${appointmentDays.isEmpty()}">
+
+                    No scheduled grooming appointments.
+
+                </div>
+
+                <!-- Appointment groups -->
+
+                <div th:each="day : ${appointmentDays}"
+                     class="mb-4">
+
+                    <div class="d-flex justify-content-between
+                        align-items-center flex-wrap gap-2
+                        border-bottom pb-3 mb-3">
+
+                        <div>
+
+                            <h3 class="h5 fw-bold mb-1"
+                                th:text="${day.dateLabel()}">
+
+                                Appointment date
+
+                            </h3>
+
+                            <span class="badge bg-warning-subtle
+                                 text-warning-emphasis"
+                                  th:if="${day.pastDate()}">
+
+                        Past appointment date
+
+                    </span>
+
+                        </div>
+
+                        <span class="small text-muted"
+                              th:text="|${day.appointments().size()} appointment(s)|">
+
+                    Appointment count
+
+                </span>
+
+                    </div>
+
+                    <div class="row g-4">
+
+                        <div class="col-12 col-lg-6"
+                             th:each="appointment : ${day.appointments()}"
+                             th:with="entry=${appointment.request()}">
+
+                            <article class="groomer-request-card h-100">
+
+                                <div class="d-flex justify-content-between
+                                    align-items-start gap-3">
+
+                                    <div class="groomer-request-identity">
+
+                                        <h3 th:text="${entry.dogName()}">
+                                            Dog name
+                                        </h3>
+
+                                        <p class="groomer-request-owner"
+                                           th:text="${entry.clientName()}">
+
+                                            Client name
+
+                                        </p>
+
+                                    </div>
+
+                                    <span class="badge bg-success-subtle
+                                         text-success-emphasis">
+
+                                Scheduled
+
+                            </span>
+
+                                </div>
+
+                                <p class="fs-5 fw-bold mb-2"
+                                   th:text="${appointment.timeLabel()}">
+
+                                    Appointment time
+
+                                </p>
+
+                                <p class="small text-muted mb-2">
+
+                            <span th:text="${entry.weightRange()}">
+                                Weight
+                            </span>
+
+                                    <span aria-hidden="true"> · </span>
+
+                                    <span th:text="${entry.coatType()}">
+                                Coat type
+                            </span>
+
+                                </p>
+
+                                <div class="d-flex flex-wrap gap-2 mb-3">
+
+                            <span class="badge"
+                                  th:classappend="${entry.daycareAccountLinked()}
+                                      ? 'bg-primary-subtle text-primary-emphasis'
+                                      : 'bg-secondary-subtle text-secondary-emphasis'"
+                                  th:text="${entry.customerType()}">
+
+                                Customer type
+
+                            </span>
+
+                                    <span class="badge bg-warning-subtle
+                                         text-warning-emphasis"
+                                          th:if="${entry.muzzleRequired()}">
+
+                                Muzzle required
+
+                            </span>
+
+                                </div>
+
+                                <div class="groomer-request-footer">
+
+                                    <div>
+
+                                        <div class="small text-muted">
+                                            Agreed estimate
+                                        </div>
+
+                                        <strong class="groomer-request-price"
+                                                th:text="${appointment.agreedTotal()}">
+
+                                            $0
+
+                                        </strong>
+
+                                    </div>
+
+                                    <button type="button"
+                                            class="btn btn-primary"
+                                            data-bs-toggle="modal"
+                                            th:attr="data-bs-target=|#groomingAppointmentModal-${entry.id()}|">
+
+                                        View Appointment
+
+                                    </button>
+
+                                </div>
+
+                            </article>
+
+                        </div>
+
+                    </div>
+
                 </div>
 
             </div>
@@ -438,7 +595,8 @@
 
                 <!-- Customer information -->
 
-                <section class="groomer-detail-section">
+                <section class="groomer-detail-section"
+                         th:fragment="customerInformation(entry)">
 
                     <h3>Customer Information</h3>
 
@@ -471,7 +629,8 @@
 
                 <!-- Dog information -->
 
-                <section class="groomer-detail-section">
+                <section class="groomer-detail-section"
+                         th:fragment="dogInformation(entry)">
 
                     <h3>Dog Information</h3>
 
@@ -711,7 +870,8 @@
 
                 <!-- Customer notes -->
 
-                <section class="groomer-detail-section">
+                <section class="groomer-detail-section"
+                         th:fragment="customerNotes(entry)">
 
                     <h3>Customer Notes</h3>
 
@@ -728,7 +888,8 @@
 
                 <!-- Vaccine records and existing customer uploads -->
 
-                <section class="groomer-detail-section">
+                <section class="groomer-detail-section"
+                         th:fragment="vaccineRecords(entry)">
 
                     <h3>Vaccine Records</h3>
 
@@ -1102,6 +1263,247 @@
     </div>
 
 </div>
+
+<!-- ==========================================
+     Scheduled Appointment Details
+     ========================================== -->
+
+<th:block th:each="day : ${appointmentDays}">
+
+    <div class="modal fade groomer-request-modal"
+         th:each="appointment : ${day.appointments()}"
+         th:with="entry=${appointment.request()}"
+         th:id="|groomingAppointmentModal-${entry.id()}|"
+         th:attr="aria-labelledby=|groomingAppointmentTitle-${entry.id()}|"
+         tabindex="-1"
+         aria-hidden="true">
+
+        <div class="modal-dialog modal-lg
+                    modal-dialog-centered
+                    modal-dialog-scrollable
+                    modal-fullscreen-sm-down">
+
+            <div class="modal-content">
+
+                <div class="modal-header">
+
+                    <div>
+
+                        <h2 class="modal-title fs-4"
+                            th:id="|groomingAppointmentTitle-${entry.id()}|"
+                            th:text="${entry.dogName()}">
+
+                            Dog name
+
+                        </h2>
+
+                        <span class="small text-muted"
+                              th:text="|Appointment #${entry.id()}|">
+
+                            Appointment number
+
+                        </span>
+
+                    </div>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Close">
+
+                    </button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+
+                        <span class="badge bg-success-subtle
+                                     text-success-emphasis">
+
+                            Scheduled
+
+                        </span>
+
+                        <span class="badge"
+                              th:classappend="${entry.daycareAccountLinked()}
+                                  ? 'bg-primary-subtle text-primary-emphasis'
+                                  : 'bg-secondary-subtle text-secondary-emphasis'"
+                              th:text="${entry.customerType()}">
+
+                            Customer type
+
+                        </span>
+
+                    </div>
+
+                    <!-- Appointment information -->
+
+                    <section class="groomer-detail-section">
+
+                        <h3>Appointment Information</h3>
+
+                        <dl class="row mb-0">
+
+                            <dt class="col-sm-4">Date</dt>
+
+                            <dd class="col-sm-8"
+                                th:text="${day.dateLabel()}">
+
+                                Appointment date
+
+                            </dd>
+
+                            <dt class="col-sm-4">Time</dt>
+
+                            <dd class="col-sm-8"
+                                th:text="${appointment.timeLabel()}">
+
+                                Appointment time
+
+                            </dd>
+
+                        </dl>
+
+                        <p class="small text-warning-emphasis mb-0"
+                           th:if="${day.pastDate()}">
+
+                            This appointment date has passed.
+
+                        </p>
+
+                    </section>
+
+                    <!-- Customer information -->
+
+                    <th:block th:replace="~{groomer :: customerInformation(${entry})}">
+                    </th:block>
+
+                    <!-- Dog information -->
+
+                    <th:block th:replace="~{groomer :: dogInformation(${entry})}">
+                    </th:block>
+
+                    <!-- Agreed services -->
+
+                    <section class="groomer-detail-section">
+
+                        <h3>Agreed Services</h3>
+
+                        <p class="small text-muted">
+
+                            Services and pricing established
+                            when the appointment was approved.
+
+                        </p>
+
+                        <div class="groomer-service-row"
+                             th:each="service : ${appointment.agreedServices()}">
+
+                            <span th:text="${service.serviceName()}">
+                                Service
+                            </span>
+
+                            <strong th:text="${service.price()}">
+                                $0
+                            </strong>
+
+                        </div>
+
+                        <div class="groomer-estimated-total">
+
+                            <span>Agreed estimate</span>
+
+                            <strong th:text="${appointment.agreedTotal()}">
+                                $0
+                            </strong>
+
+                        </div>
+
+                    </section>
+
+                    <!-- Original customer estimate -->
+
+                    <section class="groomer-detail-section">
+
+                        <details>
+
+                            <summary class="fw-semibold">
+
+                                Original Requested Services
+
+                            </summary>
+
+                            <div class="mt-3">
+
+                                <p class="small text-muted">
+
+                                    Services originally requested
+                                    by the customer.
+
+                                </p>
+
+                                <div class="groomer-service-row"
+                                     th:each="service : ${entry.services()}">
+
+                                    <span th:text="${service.serviceName()}">
+                                        Service
+                                    </span>
+
+                                    <strong th:text="${service.price()}">
+                                        $0
+                                    </strong>
+
+                                </div>
+
+                                <div class="groomer-estimated-total">
+
+                                    <span>Original estimate</span>
+
+                                    <strong th:text="${entry.estimatedTotal()}">
+                                        $0
+                                    </strong>
+
+                                </div>
+
+                            </div>
+
+                        </details>
+
+                    </section>
+
+                    <!-- Customer notes -->
+
+                    <th:block th:replace="~{groomer :: customerNotes(${entry})}">
+                    </th:block>
+
+                    <!-- Vaccine records -->
+
+                    <th:block th:replace="~{groomer :: vaccineRecords(${entry})}">
+                    </th:block>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+
+                        Close
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</th:block>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 

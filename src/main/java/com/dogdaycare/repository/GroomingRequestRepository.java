@@ -29,13 +29,14 @@ public interface GroomingRequestRepository
             GroomingRequestStatus status
     );
 
+    @EntityGraph(attributePaths = "groomingClient")
     List<GroomingRequest>
-    findByStatusOrderByCreatedAtDesc(
+    findByStatusOrderByAppointmentDateAscAppointmentTimeAsc(
             GroomingRequestStatus status
     );
 
     List<GroomingRequest>
-    findByStatusOrderByAppointmentDateAscAppointmentTimeAsc(
+    findByStatusOrderByCreatedAtDesc(
             GroomingRequestStatus status
     );
 

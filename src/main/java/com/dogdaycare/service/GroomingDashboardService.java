@@ -21,6 +21,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.time.LocalTime;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.stream.Stream;
 
 @Service
 @Transactional(readOnly = true)
@@ -59,15 +63,38 @@ public class GroomingDashboardService {
                                 GroomingRequestStatus.PENDING
                         );
 
-        List<Long> requestIds = requests.stream()
+        List<GroomingRequest> scheduledRequests =
+                requestRepository
+                        .findByStatusOrderByAppointmentDateAscAppointmentTimeAsc(
+                                GroomingRequestStatus.SCHEDULED
+                        );
+
+        List<Long> requestIds = Stream.concat(
+                        requests.stream(),
+                        scheduledRequests.stream()
+                )
                 .map(GroomingRequest::getId)
                 .toList();
 
-        Map<Long, List<GroomingServiceItem>> itemsByRequest =
-                loadEstimatedItems(requestIds);
+        List<Long> scheduledRequestIds =
+                scheduledRequests.stream()
+                        .map(GroomingRequest::getId)
+                        .toList();
+
+        Map<Long, List<GroomingServiceItem>> estimatedItems =
+                loadServiceItems(
+                        requestIds,
+                        GroomingPricingStage.ESTIMATED
+                );
+
+        Map<Long, List<GroomingServiceItem>> agreedItems =
+                loadServiceItems(
+                        scheduledRequestIds,
+                        GroomingPricingStage.AGREED
+                );
 
         // Reuse document metadata for requests belonging
-// to the same grooming client.
+        // to the same grooming client.
 
         Map<Long, List<DocumentView>> documentsByClient =
                 new HashMap<>();
@@ -75,7 +102,7 @@ public class GroomingDashboardService {
         List<RequestView> pendingRequests = requests.stream()
                 .map(request -> createRequestView(
                         request,
-                        itemsByRequest.getOrDefault(
+                        estimatedItems.getOrDefault(
                                 request.getId(),
                                 List.of()
                         ),
@@ -89,12 +116,24 @@ public class GroomingDashboardService {
                 ))
                 .toList();
 
+        LocalDate today = LocalDate.now(businessClock);
+
+        List<AppointmentDayView> appointmentDays =
+                createAppointmentDays(
+                        scheduledRequests,
+                        estimatedItems,
+                        agreedItems,
+                        documentsByClient,
+                        today
+                );
+
         long upcomingAppointments =
-                requestRepository
-                        .countByStatusAndAppointmentDateGreaterThanEqual(
-                                GroomingRequestStatus.SCHEDULED,
-                                LocalDate.now(businessClock)
-                        );
+                scheduledRequests.stream()
+                        .filter(request ->
+                                !request.getAppointmentDate()
+                                        .isBefore(today)
+                        )
+                        .count();
 
         long completedServices =
                 requestRepository.countByStatus(
@@ -104,16 +143,18 @@ public class GroomingDashboardService {
         return new DashboardView(
                 pendingRequests,
                 upcomingAppointments,
-                completedServices
+                completedServices,
+                appointmentDays
         );
     }
 
     // ==========================================
-    // Load stored estimated services
-    // ==========================================
+// Load stored services by pricing stage
+// ==========================================
 
-    private Map<Long, List<GroomingServiceItem>> loadEstimatedItems(
-            List<Long> requestIds
+    private Map<Long, List<GroomingServiceItem>> loadServiceItems(
+            List<Long> requestIds,
+            GroomingPricingStage pricingStage
     ) {
 
         if (requestIds.isEmpty()) {
@@ -123,7 +164,7 @@ public class GroomingDashboardService {
         return serviceItemRepository
                 .findByGroomingRequestIdInAndPricingStageOrderByIdAsc(
                         requestIds,
-                        GroomingPricingStage.ESTIMATED
+                        pricingStage
                 )
                 .stream()
                 .collect(
@@ -131,6 +172,111 @@ public class GroomingDashboardService {
                                 item -> item.getGroomingRequest().getId()
                         )
                 );
+    }
+
+    // ==========================================
+// Group scheduled appointments by date
+// ==========================================
+
+    private List<AppointmentDayView> createAppointmentDays(
+            List<GroomingRequest> scheduledRequests,
+            Map<Long, List<GroomingServiceItem>> estimatedItems,
+            Map<Long, List<GroomingServiceItem>> agreedItems,
+            Map<Long, List<DocumentView>> documentsByClient,
+            LocalDate today
+    ) {
+
+        DateTimeFormatter dateFormatter =
+                DateTimeFormatter.ofPattern(
+                        "EEEE, MMMM d, yyyy",
+                        Locale.US
+                );
+
+        DateTimeFormatter timeFormatter =
+                DateTimeFormatter.ofPattern(
+                        "h:mm a",
+                        Locale.US
+                );
+
+        Map<LocalDate, List<AppointmentView>> appointmentsByDate =
+                new LinkedHashMap<>();
+
+        List<GroomingRequest> sortedRequests =
+                scheduledRequests.stream()
+                        .sorted(
+                                Comparator
+                                        .comparing(
+                                                GroomingRequest::getAppointmentDate
+                                        )
+                                        .thenComparing(
+                                                GroomingRequest::getAppointmentTime
+                                        )
+                                        .thenComparing(
+                                                GroomingRequest::getId
+                                        )
+                        )
+                        .toList();
+
+        for (GroomingRequest request : sortedRequests) {
+
+            List<DocumentView> documents =
+                    documentsByClient.computeIfAbsent(
+                            request.getGroomingClient().getId(),
+                            clientId -> documentAccessService
+                                    .listForClient(
+                                            request.getGroomingClient()
+                                    )
+                    );
+
+            RequestView originalRequest =
+                    createRequestView(
+                            request,
+                            estimatedItems.getOrDefault(
+                                    request.getId(),
+                                    List.of()
+                            ),
+                            documents
+                    );
+
+            List<GroomingServiceItem> approvedServices =
+                    agreedItems.getOrDefault(
+                            request.getId(),
+                            List.of()
+                    );
+
+            LocalDate appointmentDate =
+                    request.getAppointmentDate();
+
+            LocalTime appointmentTime =
+                    request.getAppointmentTime();
+
+            AppointmentView appointment =
+                    new AppointmentView(
+                            originalRequest,
+                            appointmentDate,
+                            appointmentTime,
+                            appointmentTime.format(timeFormatter),
+                            createServiceViews(approvedServices),
+                            formatEstimateTotal(approvedServices)
+                    );
+
+            appointmentsByDate
+                    .computeIfAbsent(
+                            appointmentDate,
+                            date -> new java.util.ArrayList<>()
+                    )
+                    .add(appointment);
+        }
+
+        return appointmentsByDate.entrySet()
+                .stream()
+                .map(entry -> new AppointmentDayView(
+                        entry.getKey(),
+                        entry.getKey().format(dateFormatter),
+                        entry.getKey().isBefore(today),
+                        List.copyOf(entry.getValue())
+                ))
+                .toList();
     }
 
     // ==========================================
@@ -143,27 +289,11 @@ public class GroomingDashboardService {
             List<DocumentView> documents
     ) {
 
-        List<ServiceItemView> services = serviceItems.stream()
-                .map(item -> new ServiceItemView(
-                        item.getServiceName(),
-                        formatPrice(
-                                item.getMinimumPrice(),
-                                item.getMaximumPrice()
-                        )
-                ))
-                .toList();
+        List<ServiceItemView> services =
+                createServiceViews(serviceItems);
 
-        BigDecimal minimum = serviceItems.stream()
-                .map(GroomingServiceItem::getMinimumPrice)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        BigDecimal maximum = serviceItems.stream()
-                .map(GroomingServiceItem::getMaximumPrice)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        String estimatedTotal = serviceItems.isEmpty()
-                ? "Estimate unavailable"
-                : formatPrice(minimum, maximum);
+        String estimatedTotal =
+                formatEstimateTotal(serviceItems);
 
         // Preserve the customer's originally selected add-ons.
 
@@ -207,6 +337,40 @@ public class GroomingDashboardService {
         );
     }
 
+    private List<ServiceItemView> createServiceViews(
+            List<GroomingServiceItem> serviceItems
+    ) {
+
+        return serviceItems.stream()
+                .map(item -> new ServiceItemView(
+                        item.getServiceName(),
+                        formatPrice(
+                                item.getMinimumPrice(),
+                                item.getMaximumPrice()
+                        )
+                ))
+                .toList();
+    }
+
+    private String formatEstimateTotal(
+            List<GroomingServiceItem> serviceItems
+    ) {
+
+        if (serviceItems.isEmpty()) {
+            return "Estimate unavailable";
+        }
+
+        BigDecimal minimum = serviceItems.stream()
+                .map(GroomingServiceItem::getMinimumPrice)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal maximum = serviceItems.stream()
+                .map(GroomingServiceItem::getMaximumPrice)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        return formatPrice(minimum, maximum);
+    }
+
     // ==========================================
     // Display formatting
     // ==========================================
@@ -246,7 +410,26 @@ public class GroomingDashboardService {
     public record DashboardView(
             List<RequestView> pendingRequests,
             long upcomingAppointments,
-            long completedServices
+            long completedServices,
+            List<AppointmentDayView> appointmentDays
+    ) {
+    }
+
+    public record AppointmentDayView(
+            LocalDate date,
+            String dateLabel,
+            boolean pastDate,
+            List<AppointmentView> appointments
+    ) {
+    }
+
+    public record AppointmentView(
+            RequestView request,
+            LocalDate appointmentDate,
+            LocalTime appointmentTime,
+            String timeLabel,
+            List<ServiceItemView> agreedServices,
+            String agreedTotal
     ) {
     }
 
