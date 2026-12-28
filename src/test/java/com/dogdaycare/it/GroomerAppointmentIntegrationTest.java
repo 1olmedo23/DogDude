@@ -306,6 +306,108 @@ class GroomerAppointmentIntegrationTest {
         );
     }
 
+    private String rescheduleUrl(Long id) {
+
+        return "/groomer/requests/" + id + "/reschedule";
+    }
+
+    private String rescheduleBody(
+            LocalDate date,
+            LocalTime time
+    ) throws Exception {
+
+        return objectMapper.writeValueAsString(
+                Map.of(
+                        "appointmentDate",
+                        date.toString(),
+
+                        "appointmentTime",
+                        time.toString()
+                )
+        );
+    }
+
+    private void approveForRescheduling()
+            throws Exception {
+
+        mvc.perform(
+                        post(approvalUrl(requestId))
+                                .with(csrf().asHeader())
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content(
+                                        approvalBody(
+                                                List.of("HAIRCUT")
+                                        )
+                                )
+                )
+                .andExpect(status().isOk());
+
+        flushAndClear();
+    }
+
+    private ResultActions submitReschedule(String body)
+            throws Exception {
+
+        return mvc.perform(
+                post(rescheduleUrl(requestId))
+                        .with(csrf().asHeader())
+                        .contentType(
+                                MediaType.APPLICATION_JSON
+                        )
+                        .content(body)
+        );
+    }
+
+    private void assertScheduledSlot(
+            Long id,
+            LocalDate date,
+            LocalTime time
+    ) {
+
+        flushAndClear();
+
+        GroomingRequest request =
+                requestRepository.findById(id)
+                        .orElseThrow();
+
+        assertThat(request.getStatus())
+                .isEqualTo(GroomingRequestStatus.SCHEDULED);
+
+        assertThat(request.getAppointmentDate())
+                .isEqualTo(date);
+
+        assertThat(request.getAppointmentTime())
+                .isEqualTo(time);
+    }
+
+    private List<PricingSnapshot> pricingSnapshot(Long id) {
+
+        return serviceItemRepository
+                .findByGroomingRequestIdOrderByIdAsc(id)
+                .stream()
+                .map(item -> new PricingSnapshot(
+                        item.getId(),
+                        item.getPricingStage(),
+                        item.getServiceCode(),
+                        item.getServiceName(),
+                        item.getMinimumPrice(),
+                        item.getMaximumPrice()
+                ))
+                .toList();
+    }
+
+    private record PricingSnapshot(
+            Long id,
+            GroomingPricingStage stage,
+            String serviceCode,
+            String serviceName,
+            BigDecimal minimum,
+            BigDecimal maximum
+    ) {
+    }
+
     // ==========================================
     // TEST 1: Approval preserves original estimate
     // ==========================================
@@ -1357,5 +1459,432 @@ class GroomerAppointmentIntegrationTest {
                                 )
                         )
                 );
+    }
+
+    // ==========================================
+// Rescheduling test 1: Preserve pricing
+// ==========================================
+
+    @Test
+    @WithMockUser(roles = "GROOMER")
+    void reschedulesAppointmentWithoutChangingPricing()
+            throws Exception {
+
+        approveForRescheduling();
+
+        List<PricingSnapshot> originalPricing =
+                pricingSnapshot(requestId);
+
+        assertThat(originalPricing).hasSize(5);
+
+        GroomingRequest originalRequest =
+                requestRepository.findById(requestId)
+                        .orElseThrow();
+
+        Long originalClientId =
+                originalRequest.getGroomingClient().getId();
+
+        String originalDogName =
+                originalRequest.getDogName();
+
+        LocalDate newDate =
+                appointmentDate.plusDays(1);
+
+        LocalTime newTime =
+                LocalTime.of(11, 30);
+
+        submitReschedule(
+                rescheduleBody(newDate, newTime)
+        )
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.requestId")
+                                .value(requestId.intValue())
+                )
+                .andExpect(
+                        jsonPath("$.status")
+                                .value("SCHEDULED")
+                )
+                .andExpect(
+                        jsonPath("$.appointmentDate")
+                                .value(newDate.toString())
+                );
+
+        assertScheduledSlot(
+                requestId,
+                newDate,
+                newTime
+        );
+
+        assertThat(pricingSnapshot(requestId))
+                .isEqualTo(originalPricing);
+
+        GroomingRequest updated =
+                requestRepository.findById(requestId)
+                        .orElseThrow();
+
+        assertThat(updated.getGroomingClient().getId())
+                .isEqualTo(originalClientId);
+
+        assertThat(updated.getDogName())
+                .isEqualTo(originalDogName);
+
+        assertThat(serviceItemRepository
+                .existsByGroomingRequestIdAndPricingStage(
+                        requestId,
+                        GroomingPricingStage.FINAL
+                ))
+                .isFalse();
+
+        // Confirm the updated appointment is rendered.
+
+        mvc.perform(get("/groomer"))
+                .andExpect(status().isOk())
+                .andExpect(
+                        content().string(
+                                containsString("11:30 AM")
+                        )
+                )
+                .andExpect(
+                        content().string(
+                                containsString(
+                                        rescheduleUrl(requestId)
+                                )
+                        )
+                );
+    }
+
+    // ==========================================
+// Rescheduling test 2: Overlapping appointments
+// ==========================================
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void administratorCanRescheduleToOccupiedTime()
+            throws Exception {
+
+        approveForRescheduling();
+
+        Long secondRequestId =
+                createPendingRequest("Max");
+
+        LocalDate newDate =
+                appointmentDate.plusDays(1);
+
+        LocalTime newTime =
+                LocalTime.of(13, 0);
+
+        scheduleFixture(
+                secondRequestId,
+                newDate,
+                newTime
+        );
+
+        flushAndClear();
+
+        // Confirm the existing overlap endpoint
+        // identifies the other dog.
+
+        mvc.perform(
+                        post(overlapUrl(requestId))
+                                .with(csrf().asHeader())
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content(
+                                        rescheduleBody(
+                                                newDate,
+                                                newTime
+                                        )
+                                )
+                )
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.dogNames.length()")
+                                .value(1)
+                )
+                .andExpect(
+                        jsonPath("$.dogNames[0]")
+                                .value("Max")
+                );
+
+        // The overlap must not block rescheduling.
+
+        submitReschedule(
+                rescheduleBody(newDate, newTime)
+        )
+                .andExpect(status().isOk());
+
+        assertScheduledSlot(
+                requestId,
+                newDate,
+                newTime
+        );
+
+        assertScheduledSlot(
+                secondRequestId,
+                newDate,
+                newTime
+        );
+    }
+
+    // ==========================================
+// Rescheduling tests 3-4: Invalid lifecycle status
+// ==========================================
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "PENDING",
+            "DENIED"
+    })
+    @WithMockUser(roles = "GROOMER")
+    void cannotRescheduleNonScheduledRequests(
+            String requestStatus
+    ) throws Exception {
+
+        if ("DENIED".equals(requestStatus)) {
+
+            submitDenial(
+                    denialBody("Test denial reason.")
+            )
+                    .andExpect(status().isOk());
+        }
+
+        flushAndClear();
+
+        var originalPricing =
+                pricingSnapshot(requestId);
+
+        submitReschedule(
+                rescheduleBody(
+                        appointmentDate.plusDays(1),
+                        LocalTime.of(11, 0)
+                )
+        )
+                .andExpect(status().isConflict());
+
+        flushAndClear();
+
+        GroomingRequest request =
+                requestRepository.findById(requestId)
+                        .orElseThrow();
+
+        assertThat(request.getStatus())
+                .isEqualTo(
+                        GroomingRequestStatus.valueOf(
+                                requestStatus
+                        )
+                );
+
+        assertThat(request.getAppointmentDate())
+                .isNull();
+
+        assertThat(request.getAppointmentTime())
+                .isNull();
+
+        assertThat(pricingSnapshot(requestId))
+                .isEqualTo(originalPricing);
+    }
+
+    // ==========================================
+// Rescheduling tests 5-7: Invalid slot information
+// ==========================================
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{}",
+            "{\"appointmentTime\":\"10:00\"}",
+            "{\"appointmentDate\":\"invalid-date\","
+                    + "\"appointmentTime\":\"10:00\"}"
+    })
+    @WithMockUser(roles = "GROOMER")
+    void rejectsInvalidReschedulingInformation(
+            String body
+    ) throws Exception {
+
+        approveForRescheduling();
+
+        var originalPricing =
+                pricingSnapshot(requestId);
+
+        submitReschedule(body)
+                .andExpect(status().isBadRequest());
+
+        assertScheduledSlot(
+                requestId,
+                appointmentDate,
+                appointmentTime
+        );
+
+        assertThat(pricingSnapshot(requestId))
+                .isEqualTo(originalPricing);
+    }
+
+    // ==========================================
+// Rescheduling test 8: Past dates
+// ==========================================
+
+    @Test
+    @WithMockUser(roles = "GROOMER")
+    void cannotRescheduleAppointmentToPastDate()
+            throws Exception {
+
+        approveForRescheduling();
+
+        submitReschedule(
+                rescheduleBody(
+                        LocalDate.now(businessClock)
+                                .minusDays(1),
+                        LocalTime.of(10, 0)
+                )
+        )
+                .andExpect(status().isBadRequest());
+
+        assertScheduledSlot(
+                requestId,
+                appointmentDate,
+                appointmentTime
+        );
+    }
+
+    // ==========================================
+// Rescheduling test 9: Unknown request
+// ==========================================
+
+    @Test
+    @WithMockUser(roles = "GROOMER")
+    void cannotRescheduleUnknownRequest()
+            throws Exception {
+
+        mvc.perform(
+                        post(rescheduleUrl(-1L))
+                                .with(csrf().asHeader())
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content(
+                                        rescheduleBody(
+                                                appointmentDate,
+                                                appointmentTime
+                                        )
+                                )
+                )
+                .andExpect(status().isNotFound());
+    }
+
+    // ==========================================
+// Rescheduling tests 10-11: Unauthorized roles
+// ==========================================
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "CUSTOMER",
+            "EMPLOYEE"
+    })
+    void unauthorizedRolesCannotReschedule(
+            String role
+    ) throws Exception {
+
+        scheduleFixture(
+                requestId,
+                appointmentDate,
+                appointmentTime
+        );
+
+        mvc.perform(
+                        post(rescheduleUrl(requestId))
+                                .with(
+                                        user("other-user")
+                                                .roles(role)
+                                )
+                                .with(csrf().asHeader())
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content(
+                                        rescheduleBody(
+                                                appointmentDate.plusDays(1),
+                                                LocalTime.of(11, 0)
+                                        )
+                                )
+                )
+                .andExpect(status().isForbidden());
+
+        assertScheduledSlot(
+                requestId,
+                appointmentDate,
+                appointmentTime
+        );
+    }
+
+    // ==========================================
+// Rescheduling test 12: CSRF protection
+// ==========================================
+
+    @Test
+    @WithMockUser(roles = "GROOMER")
+    void reschedulingRequiresCsrfToken()
+            throws Exception {
+
+        approveForRescheduling();
+
+        mvc.perform(
+                        post(rescheduleUrl(requestId))
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content(
+                                        rescheduleBody(
+                                                appointmentDate.plusDays(1),
+                                                LocalTime.of(11, 0)
+                                        )
+                                )
+                )
+                .andExpect(status().isForbidden());
+
+        assertScheduledSlot(
+                requestId,
+                appointmentDate,
+                appointmentTime
+        );
+    }
+
+    // ==========================================
+// Rescheduling test 13: Anonymous access
+// ==========================================
+
+    @Test
+    void anonymousCannotRescheduleAppointment()
+            throws Exception {
+
+        scheduleFixture(
+                requestId,
+                appointmentDate,
+                appointmentTime
+        );
+
+        mvc.perform(
+                        post(rescheduleUrl(requestId))
+                                .with(csrf().asHeader())
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content(
+                                        rescheduleBody(
+                                                appointmentDate.plusDays(1),
+                                                LocalTime.of(11, 0)
+                                        )
+                                )
+                )
+                .andExpect(status().is3xxRedirection())
+                .andExpect(
+                        redirectedUrlPattern("**/login")
+                );
+
+        assertScheduledSlot(
+                requestId,
+                appointmentDate,
+                appointmentTime
+        );
     }
 }

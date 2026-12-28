@@ -11,6 +11,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import com.dogdaycare.service.GroomingAppointmentService.DenialResult;
+import com.dogdaycare.service.GroomingAppointmentService.RescheduleResult;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -51,6 +52,30 @@ public class GroomerAppointmentController {
                         form.appointmentDate(),
                         form.appointmentTime(),
                         form.addOns()
+                );
+
+        return ResponseEntity.ok(result);
+    }
+
+    // ==========================================
+// Reschedule a grooming appointment
+// ==========================================
+
+    @PostMapping(
+            value = "/{requestId}/reschedule",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<RescheduleResult> rescheduleAppointment(
+            @PathVariable Long requestId,
+            @RequestBody AppointmentSlotRequest form
+    ) {
+
+        RescheduleResult result =
+                appointmentService.rescheduleAppointment(
+                        requestId,
+                        form.appointmentDate(),
+                        form.appointmentTime()
                 );
 
         return ResponseEntity.ok(result);

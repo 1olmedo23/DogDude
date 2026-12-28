@@ -1121,4 +1121,470 @@ document.addEventListener('DOMContentLoaded', function () {
 
         updateDenialControls();
     });
+
+    // ==========================================
+// Grooming appointment rescheduling
+// ==========================================
+
+    document.querySelectorAll(
+        '[data-reschedule-form]'
+    ).forEach(function (form) {
+
+        const modal = form.closest(
+            '.groomer-request-modal'
+        );
+
+        const toggle = modal.querySelector(
+            '[data-reschedule-toggle]'
+        );
+
+        const dateInput = form.querySelector(
+            '[data-reschedule-date]'
+        );
+
+        const timeInput = form.querySelector(
+            '[data-reschedule-time]'
+        );
+
+        const overlapMessage = form.querySelector(
+            '[data-reschedule-overlap]'
+        );
+
+        const slotStatus = form.querySelector(
+            '[data-reschedule-status]'
+        );
+
+        const errorMessage = form.querySelector(
+            '[data-reschedule-error]'
+        );
+
+        const cancelButton = form.querySelector(
+            '[data-reschedule-cancel]'
+        );
+
+        const submitButton = form.querySelector(
+            '[data-reschedule-submit]'
+        );
+
+        const originalDate = dateInput.value;
+        const originalTime = timeInput.value;
+
+        let activeOverlapRequest = null;
+
+        let checkedSlot = null;
+
+        let submitting = false;
+
+        // ==========================================
+        // Form state
+        // ==========================================
+
+        function currentSlot() {
+
+            return `${dateInput.value}|${timeInput.value}`;
+        }
+
+        function appointmentChanged() {
+
+            return dateInput.value !== originalDate
+                || timeInput.value !== originalTime;
+        }
+
+        function updateSubmitButton() {
+
+            submitButton.disabled =
+                submitting
+                || form.hidden
+                || !appointmentChanged()
+                || !dateInput.value
+                || !timeInput.value
+                || checkedSlot !== currentSlot();
+        }
+
+        function showSlotStatus(message, isError) {
+
+            slotStatus.textContent = message;
+
+            slotStatus.hidden = !message;
+
+            slotStatus.classList.toggle(
+                'text-danger',
+                isError
+            );
+
+            slotStatus.classList.toggle(
+                'text-muted',
+                !isError
+            );
+        }
+
+        function clearError() {
+
+            errorMessage.textContent = '';
+
+            errorMessage.hidden = true;
+        }
+
+        function showError(message) {
+
+            errorMessage.textContent = message;
+
+            errorMessage.hidden = false;
+        }
+
+        function cancelOverlapCheck() {
+
+            if (activeOverlapRequest) {
+
+                activeOverlapRequest.abort();
+
+                activeOverlapRequest = null;
+            }
+        }
+
+        function clearOverlapMessage() {
+
+            overlapMessage.textContent = '';
+
+            overlapMessage.hidden = true;
+        }
+
+        // ==========================================
+        // Check overlapping appointments
+        // ==========================================
+
+        async function checkOverlaps() {
+
+            cancelOverlapCheck();
+
+            checkedSlot = null;
+
+            clearOverlapMessage();
+
+            clearError();
+
+            showSlotStatus('', false);
+
+            updateSubmitButton();
+
+            if (
+                form.hidden
+                || submitting
+                || !dateInput.value
+                || !timeInput.value
+                || !dateInput.validity.valid
+                || !timeInput.validity.valid
+            ) {
+
+                return;
+            }
+
+            const selectedSlot = currentSlot();
+
+            const controller = new AbortController();
+
+            activeOverlapRequest = controller;
+
+            showSlotStatus(
+                'Checking existing appointments…',
+                false
+            );
+
+            try {
+
+                const result = await postJson(
+                    form.dataset.overlapUrl,
+                    {
+                        appointmentDate: dateInput.value,
+                        appointmentTime: timeInput.value
+                    },
+                    controller.signal
+                );
+
+                // Ignore outdated responses.
+
+                if (
+                    controller.signal.aborted
+                    || activeOverlapRequest !== controller
+                    || selectedSlot !== currentSlot()
+                ) {
+
+                    return;
+                }
+
+                const dogNames = result.dogNames || [];
+
+                if (dogNames.length > 0) {
+
+                    const names = new Intl.ListFormat(
+                        'en-US',
+                        {
+                            style: 'long',
+                            type: 'conjunction'
+                        }
+                    ).format(dogNames);
+
+                    overlapMessage.textContent =
+                        `You have ${names} scheduled `
+                        + 'for this date and time.';
+
+                    overlapMessage.hidden = false;
+                }
+
+                // Overlaps are informational only.
+
+                checkedSlot = selectedSlot;
+
+                showSlotStatus('', false);
+
+            } catch (error) {
+
+                if (
+                    error.name === 'AbortError'
+                    || activeOverlapRequest !== controller
+                    || selectedSlot !== currentSlot()
+                ) {
+
+                    return;
+                }
+
+                // Match the existing approval workflow:
+                // a failed informational lookup does not
+                // impose an appointment capacity restriction.
+
+                if (
+                    error.status !== 400
+                    && error.status !== 404
+                    && error.status !== 409
+                    && error.status !== 403
+                    && error.status !== 401
+                ) {
+
+                    checkedSlot = selectedSlot;
+
+                    showSlotStatus(
+                        'Existing appointments could not be checked. '
+                        + 'You can still save the appointment.',
+                        true
+                    );
+
+                } else {
+
+                    showSlotStatus(
+                        error.message,
+                        true
+                    );
+                }
+
+            } finally {
+
+                if (activeOverlapRequest === controller) {
+
+                    activeOverlapRequest = null;
+
+                    updateSubmitButton();
+                }
+            }
+        }
+
+        // ==========================================
+        // Open and discard rescheduling
+        // ==========================================
+
+        function closeRescheduleForm() {
+
+            if (submitting) {
+
+                return;
+            }
+
+            cancelOverlapCheck();
+
+            form.reset();
+
+            form.hidden = true;
+
+            checkedSlot = null;
+
+            toggle.textContent = 'Reschedule Appointment';
+
+            toggle.setAttribute(
+                'aria-expanded',
+                'false'
+            );
+
+            clearOverlapMessage();
+
+            clearError();
+
+            showSlotStatus('', false);
+
+            updateSubmitButton();
+        }
+
+        toggle.addEventListener('click', function () {
+
+            if (submitting) {
+
+                return;
+            }
+
+            if (!form.hidden) {
+
+                closeRescheduleForm();
+
+                return;
+            }
+
+            form.hidden = false;
+
+            toggle.textContent = 'Close Rescheduling';
+
+            toggle.setAttribute(
+                'aria-expanded',
+                'true'
+            );
+
+            dateInput.focus();
+
+            checkOverlaps();
+        });
+
+        cancelButton.addEventListener(
+            'click',
+            closeRescheduleForm
+        );
+
+        dateInput.addEventListener(
+            'input',
+            checkOverlaps
+        );
+
+        timeInput.addEventListener(
+            'input',
+            checkOverlaps
+        );
+
+        // ==========================================
+        // Submission state
+        // ==========================================
+
+        function setSubmitting(value) {
+
+            submitting = value;
+
+            toggle.disabled = value;
+
+            dateInput.disabled = value;
+
+            timeInput.disabled = value;
+
+            cancelButton.disabled = value;
+
+            submitButton.textContent = value
+                ? 'Saving…'
+                : 'Save Changes';
+
+            updateSubmitButton();
+        }
+
+        // ==========================================
+        // Save the rescheduled appointment
+        // ==========================================
+
+        form.addEventListener('submit', async function (event) {
+
+            event.preventDefault();
+
+            if (
+                submitting
+                || form.hidden
+                || !appointmentChanged()
+                || checkedSlot !== currentSlot()
+                || !form.reportValidity()
+            ) {
+
+                return;
+            }
+
+            clearError();
+
+            const appointment = {
+
+                appointmentDate: dateInput.value,
+
+                appointmentTime: timeInput.value
+            };
+
+            const confirmed = window.confirm(
+                'Reschedule this grooming appointment to '
+                + appointment.appointmentDate
+                + ' at '
+                + appointment.appointmentTime
+                + '?'
+            );
+
+            if (!confirmed) {
+
+                return;
+            }
+
+            setSubmitting(true);
+
+            try {
+
+                await postJson(
+                    form.dataset.rescheduleUrl,
+                    appointment
+                );
+
+                // Keep the Appointments tab active
+                // after refreshing the dashboard.
+
+                window.history.replaceState(
+                    null,
+                    '',
+                    '#appointments'
+                );
+
+                window.location.reload();
+
+            } catch (error) {
+
+                showError(
+                    error.message
+                    || 'Unable to reschedule this appointment.'
+                );
+
+                if (error.status === 409) {
+
+                    checkedSlot = null;
+                }
+
+                setSubmitting(false);
+            }
+        });
+
+        // ==========================================
+        // Appointment modal lifecycle
+        // ==========================================
+
+        modal.addEventListener(
+            'hide.bs.modal',
+            function (event) {
+
+                if (submitting) {
+
+                    event.preventDefault();
+                }
+            }
+        );
+
+        modal.addEventListener(
+            'hidden.bs.modal',
+            closeRescheduleForm
+        );
+
+        updateSubmitButton();
+    });
 });

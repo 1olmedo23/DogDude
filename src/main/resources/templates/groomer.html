@@ -1373,6 +1373,130 @@
 
                         </p>
 
+                        <!-- Reschedule appointment -->
+
+                        <div class="border-top pt-3 mt-3">
+
+                            <button type="button"
+                                    class="btn btn-outline-primary"
+                                    data-reschedule-toggle
+                                    aria-expanded="false"
+                                    th:attr="aria-controls=|rescheduleForm-${entry.id()}|">
+
+                                Reschedule Appointment
+
+                            </button>
+
+                            <form class="mt-3"
+                                  data-reschedule-form
+                                  th:id="|rescheduleForm-${entry.id()}|"
+                                  th:attr="data-reschedule-url=@{/groomer/requests/{requestId}/reschedule(requestId=${entry.id()})},
+                   data-overlap-url=@{/groomer/requests/{requestId}/overlaps(requestId=${entry.id()})}"
+                                  hidden>
+
+                                <div class="row g-3 mb-3">
+
+                                    <!-- New appointment date -->
+
+                                    <div class="col-12 col-sm-6">
+
+                                        <label class="form-label fw-semibold"
+                                               th:for="|rescheduleDate-${entry.id()}|">
+
+                                            Appointment Date
+
+                                        </label>
+
+                                        <input type="date"
+                                               class="form-control"
+                                               data-reschedule-date
+                                               th:id="|rescheduleDate-${entry.id()}|"
+                                               th:value="${appointment.appointmentDate().toString()}"
+                                               required>
+
+                                    </div>
+
+                                    <!-- New appointment time -->
+
+                                    <div class="col-12 col-sm-6">
+
+                                        <label class="form-label fw-semibold"
+                                               th:for="|rescheduleTime-${entry.id()}|">
+
+                                            Appointment Time
+
+                                        </label>
+
+                                        <input type="time"
+                                               class="form-control"
+                                               data-reschedule-time
+                                               th:id="|rescheduleTime-${entry.id()}|"
+                                               th:value="${appointment.appointmentTime().toString()}"
+                                               step="60"
+                                               required>
+
+                                    </div>
+
+                                </div>
+
+                                <!-- Overlap information -->
+
+                                <div class="bg-primary-subtle
+                    text-primary-emphasis
+                    border rounded p-3 mb-3"
+                                     data-reschedule-overlap
+                                     role="status"
+                                     hidden>
+
+                                </div>
+
+                                <!-- Validation and checking status -->
+
+                                <p class="small mb-3"
+                                   data-reschedule-status
+                                   aria-live="polite"
+                                   hidden>
+
+                                </p>
+
+                                <!-- Submission errors -->
+
+                                <div class="bg-danger-subtle
+                    text-danger-emphasis
+                    border rounded p-3 mb-3"
+                                     data-reschedule-error
+                                     role="alert"
+                                     hidden>
+
+                                </div>
+
+                                <!-- Rescheduling controls -->
+
+                                <div class="d-flex flex-wrap justify-content-end gap-2">
+
+                                    <button type="button"
+                                            class="btn btn-outline-secondary"
+                                            data-reschedule-cancel>
+
+                                        Discard Changes
+
+                                    </button>
+
+                                    <button type="submit"
+                                            class="btn btn-primary"
+                                            data-reschedule-submit
+                                            disabled>
+
+                                        Save Changes
+
+                                    </button>
+
+                                </div>
+
+                            </form>
+
+                        </div>
+
                     </section>
 
                     <!-- Customer information -->
@@ -1508,7 +1632,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 <script th:src="@{/js/custom.js?v=20261213}"></script>
-<script th:src="@{/js/pages/groomer.js?v=2026122802}"></script>
+<script th:src="@{/js/pages/groomer.js?v=2026122803}"></script>
 
 </body>
 </html>

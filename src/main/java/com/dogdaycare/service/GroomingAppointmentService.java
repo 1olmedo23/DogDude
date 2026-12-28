@@ -168,6 +168,63 @@ public class GroomingAppointmentService {
     }
 
     // ==========================================
+// Reschedule an existing grooming appointment
+// ==========================================
+
+    public RescheduleResult rescheduleAppointment(
+            Long requestId,
+            LocalDate appointmentDate,
+            LocalTime appointmentTime
+    ) {
+
+        GroomingRequest request = requestRepository
+                .findByIdForUpdate(requestId)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Grooming request not found."
+                        )
+                );
+
+        // Only scheduled appointments can be rescheduled.
+
+        if (request.getStatus()
+                != GroomingRequestStatus.SCHEDULED) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Only scheduled grooming appointments "
+                            + "can be rescheduled."
+            );
+        }
+
+        // Reuse the same appointment validation
+        // used during initial approval.
+
+        validateAppointment(
+                appointmentDate,
+                appointmentTime
+        );
+
+        // Update only the appointment date and time.
+        // Preserve the status, customer information,
+        // estimated pricing and agreed pricing.
+
+        request.setAppointmentDate(appointmentDate);
+
+        request.setAppointmentTime(appointmentTime);
+
+        requestRepository.save(request);
+
+        return new RescheduleResult(
+                request.getId(),
+                request.getAppointmentDate(),
+                request.getAppointmentTime(),
+                request.getStatus()
+        );
+    }
+
+    // ==========================================
 // Deny a pending grooming request
 // ==========================================
 
@@ -493,6 +550,14 @@ public class GroomingAppointmentService {
             Long requestId,
             GroomingRequestStatus status,
             String denialReason
+    ) {
+    }
+
+    public record RescheduleResult(
+            Long requestId,
+            LocalDate appointmentDate,
+            LocalTime appointmentTime,
+            GroomingRequestStatus status
     ) {
     }
 }
