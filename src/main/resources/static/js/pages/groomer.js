@@ -1138,6 +1138,10 @@ document.addEventListener('DOMContentLoaded', function () {
             '[data-reschedule-toggle]'
         );
 
+        const cancellationToggle = modal.querySelector(
+            '[data-cancellation-toggle]'
+        );
+
         const dateInput = form.querySelector(
             '[data-reschedule-date]'
         );
@@ -1199,6 +1203,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 || !dateInput.value
                 || !timeInput.value
                 || checkedSlot !== currentSlot();
+
+            // Keep cancellation unavailable while
+            // the rescheduling form is open.
+
+            if (cancellationToggle) {
+
+                cancellationToggle.disabled =
+                    submitting || !form.hidden;
+            }
         }
 
         function showSlotStatus(message, isError) {
@@ -1586,5 +1599,274 @@ document.addEventListener('DOMContentLoaded', function () {
         );
 
         updateSubmitButton();
+    });
+
+    // ==========================================
+// Grooming appointment cancellation
+// ==========================================
+
+    document.querySelectorAll(
+        '[data-cancellation-form]'
+    ).forEach(function (form) {
+
+        const modal = form.closest(
+            '.groomer-request-modal'
+        );
+
+        const toggle = modal.querySelector(
+            '[data-cancellation-toggle]'
+        );
+
+        const rescheduleToggle = modal.querySelector(
+            '[data-reschedule-toggle]'
+        );
+
+        const rescheduleForm = modal.querySelector(
+            '[data-reschedule-form]'
+        );
+
+        const reasonInput = form.querySelector(
+            '[data-cancellation-reason]'
+        );
+
+        const characterCount = form.querySelector(
+            '[data-cancellation-character-count]'
+        );
+
+        const backButton = form.querySelector(
+            '[data-cancellation-back]'
+        );
+
+        const confirmButton = form.querySelector(
+            '[data-cancellation-confirm]'
+        );
+
+        const errorMessage = form.querySelector(
+            '[data-cancellation-error]'
+        );
+
+        let canceling = false;
+
+        // ==========================================
+        // Cancellation controls
+        // ==========================================
+
+        function updateCancellationControls() {
+
+            const reason = reasonInput.value.trim();
+
+            characterCount.textContent =
+                reasonInput.value.length;
+
+            toggle.disabled =
+                canceling
+                || (rescheduleForm && !rescheduleForm.hidden);
+
+            reasonInput.disabled = canceling;
+
+            backButton.disabled = canceling;
+
+            confirmButton.disabled =
+                canceling
+                || form.hidden
+                || reason.length === 0
+                || reason.length > 500;
+
+            // Prevent rescheduling while the
+            // cancellation form is open.
+
+            if (rescheduleToggle) {
+
+                rescheduleToggle.disabled =
+                    canceling || !form.hidden;
+            }
+        }
+
+        function clearCancellationError() {
+
+            errorMessage.textContent = '';
+
+            errorMessage.hidden = true;
+        }
+
+        function showCancellationError(message) {
+
+            errorMessage.textContent = message;
+
+            errorMessage.hidden = false;
+        }
+
+        // ==========================================
+        // Submission state
+        // ==========================================
+
+        function setCanceling(value) {
+
+            canceling = value;
+
+            confirmButton.textContent = value
+                ? 'Canceling Appointment…'
+                : 'Confirm Cancellation';
+
+            updateCancellationControls();
+        }
+
+        // ==========================================
+        // Close cancellation form
+        // ==========================================
+
+        function closeCancellationForm() {
+
+            if (canceling) {
+
+                return;
+            }
+
+            form.reset();
+
+            form.hidden = true;
+
+            toggle.textContent = 'Cancel Appointment';
+
+            toggle.setAttribute(
+                'aria-expanded',
+                'false'
+            );
+
+            clearCancellationError();
+
+            updateCancellationControls();
+        }
+
+        // ==========================================
+        // Open cancellation form
+        // ==========================================
+
+        toggle.addEventListener('click', function () {
+
+            if (
+                canceling
+                || (rescheduleForm && !rescheduleForm.hidden)
+            ) {
+
+                return;
+            }
+
+            if (!form.hidden) {
+
+                closeCancellationForm();
+
+                return;
+            }
+
+            form.hidden = false;
+
+            toggle.textContent = 'Close Cancellation Form';
+
+            toggle.setAttribute(
+                'aria-expanded',
+                'true'
+            );
+
+            updateCancellationControls();
+
+            reasonInput.focus();
+        });
+
+        reasonInput.addEventListener('input', function () {
+
+            clearCancellationError();
+
+            updateCancellationControls();
+        });
+
+        backButton.addEventListener(
+            'click',
+            closeCancellationForm
+        );
+
+        // ==========================================
+        // Confirm appointment cancellation
+        // ==========================================
+
+        form.addEventListener('submit', async function (event) {
+
+            event.preventDefault();
+
+            if (
+                canceling
+                || form.hidden
+                || (rescheduleForm && !rescheduleForm.hidden)
+            ) {
+
+                return;
+            }
+
+            const reason = reasonInput.value.trim();
+
+            if (!reason || reason.length > 500) {
+
+                showCancellationError(
+                    'Please enter a valid cancellation reason.'
+                );
+
+                return;
+            }
+
+            clearCancellationError();
+
+            setCanceling(true);
+
+            try {
+
+                await postJson(
+                    form.dataset.cancellationUrl,
+                    {
+                        reason: reason
+                    }
+                );
+
+                // Remain on the Appointments tab.
+
+                window.history.replaceState(
+                    null,
+                    '',
+                    '#appointments'
+                );
+
+                window.location.reload();
+
+            } catch (error) {
+
+                showCancellationError(
+                    error.message
+                    || 'Unable to cancel this appointment.'
+                );
+
+                setCanceling(false);
+            }
+        });
+
+        // ==========================================
+        // Appointment modal lifecycle
+        // ==========================================
+
+        modal.addEventListener(
+            'hide.bs.modal',
+            function (event) {
+
+                if (canceling) {
+
+                    event.preventDefault();
+                }
+            }
+        );
+
+        modal.addEventListener(
+            'hidden.bs.modal',
+            closeCancellationForm
+        );
+
+        updateCancellationControls();
     });
 });

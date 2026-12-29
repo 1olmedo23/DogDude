@@ -102,6 +102,9 @@ public class GroomingRequest {
     @Column(name = "completion_note", columnDefinition = "TEXT")
     private String completionNote;
 
+    @Column(name = "cancellation_reason", columnDefinition = "TEXT")
+    private String cancellationReason;
+
     // ==========================================
     // Audit timestamps
     // ==========================================
@@ -116,4 +119,7 @@ public class GroomingRequest {
 
     @Column(name = "completed_at")
     private Instant completedAt;
+
+    @Column(name = "canceled_at")
+    private Instant canceledAt;
 }

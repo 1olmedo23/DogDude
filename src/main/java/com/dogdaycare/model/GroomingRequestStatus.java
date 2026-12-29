@@ -5,5 +5,6 @@ public enum GroomingRequestStatus {
     PENDING,
     SCHEDULED,
     DENIED,
-    COMPLETED
+    COMPLETED,
+    CANCELED
 }

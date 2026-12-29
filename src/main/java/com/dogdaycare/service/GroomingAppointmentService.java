@@ -10,6 +10,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import java.time.Instant;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -221,6 +222,79 @@ public class GroomingAppointmentService {
                 request.getAppointmentDate(),
                 request.getAppointmentTime(),
                 request.getStatus()
+        );
+    }
+
+    // ==========================================
+// Cancel a scheduled grooming appointment
+// ==========================================
+
+    public CancellationResult cancelAppointment(
+            Long requestId,
+            String reason
+    ) {
+
+        GroomingRequest request = requestRepository
+                .findByIdForUpdate(requestId)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Grooming request not found."
+                        )
+                );
+
+        // Only scheduled appointments can be canceled.
+
+        if (request.getStatus()
+                != GroomingRequestStatus.SCHEDULED) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Only scheduled grooming appointments "
+                            + "can be canceled."
+            );
+        }
+
+        // Validate the cancellation reason.
+
+        if (reason == null || reason.isBlank()) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Please provide a reason for canceling "
+                            + "the appointment."
+            );
+        }
+
+        String cancellationReason = reason.strip();
+
+        if (cancellationReason.length() > 500) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "The cancellation reason cannot exceed "
+                            + "500 characters."
+            );
+        }
+
+        // Preserve the appointment date, time,
+        // customer information and pricing records.
+
+        request.setCancellationReason(cancellationReason);
+
+        request.setCanceledAt(businessClock.instant());
+
+        request.setStatus(
+                GroomingRequestStatus.CANCELED
+        );
+
+        requestRepository.save(request);
+
+        return new CancellationResult(
+                request.getId(),
+                request.getStatus(),
+                request.getCancellationReason(),
+                request.getCanceledAt()
         );
     }
 
@@ -558,6 +632,14 @@ public class GroomingAppointmentService {
             LocalDate appointmentDate,
             LocalTime appointmentTime,
             GroomingRequestStatus status
+    ) {
+    }
+
+    public record CancellationResult(
+            Long requestId,
+            GroomingRequestStatus status,
+            String cancellationReason,
+            Instant canceledAt
     ) {
     }
 }

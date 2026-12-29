@@ -408,6 +408,32 @@ class GroomerAppointmentIntegrationTest {
     ) {
     }
 
+    private String cancellationUrl(Long id) {
+
+        return "/groomer/requests/" + id + "/cancel";
+    }
+
+    private String cancellationBody(String reason)
+            throws Exception {
+
+        return objectMapper.writeValueAsString(
+                Map.of("reason", reason)
+        );
+    }
+
+    private ResultActions submitCancellation(String body)
+            throws Exception {
+
+        return mvc.perform(
+                post(cancellationUrl(requestId))
+                        .with(csrf().asHeader())
+                        .contentType(
+                                MediaType.APPLICATION_JSON
+                        )
+                        .content(body)
+        );
+    }
+
     // ==========================================
     // TEST 1: Approval preserves original estimate
     // ==========================================
@@ -1873,6 +1899,492 @@ class GroomerAppointmentIntegrationTest {
                                         rescheduleBody(
                                                 appointmentDate.plusDays(1),
                                                 LocalTime.of(11, 0)
+                                        )
+                                )
+                )
+                .andExpect(status().is3xxRedirection())
+                .andExpect(
+                        redirectedUrlPattern("**/login")
+                );
+
+        assertScheduledSlot(
+                requestId,
+                appointmentDate,
+                appointmentTime
+        );
+    }
+
+    // ==========================================
+// Cancellation test 1: Preserve appointment history
+// ==========================================
+
+    @Test
+    @WithMockUser(roles = "GROOMER")
+    void cancelsAppointmentAndPreservesHistory()
+            throws Exception {
+
+        approveForRescheduling();
+
+        var originalPricing =
+                pricingSnapshot(requestId);
+
+        assertThat(originalPricing).hasSize(5);
+
+        GroomingRequest originalRequest =
+                requestRepository.findById(requestId)
+                        .orElseThrow();
+
+        Long originalClientId =
+                originalRequest.getGroomingClient().getId();
+
+        String originalDogName =
+                originalRequest.getDogName();
+
+        // Create another appointment sharing the same time.
+
+        Long secondRequestId =
+                createPendingRequest("Max");
+
+        scheduleFixture(
+                secondRequestId,
+                appointmentDate,
+                appointmentTime
+        );
+
+        flushAndClear();
+
+        submitCancellation(
+                cancellationBody(
+                        "  Customer requested cancellation.  "
+                )
+        )
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.status")
+                                .value("CANCELED")
+                )
+                .andExpect(
+                        jsonPath("$.cancellationReason")
+                                .value(
+                                        "Customer requested cancellation."
+                                )
+                )
+                .andExpect(
+                        jsonPath("$.canceledAt").exists()
+                );
+
+        flushAndClear();
+
+        GroomingRequest canceled =
+                requestRepository.findById(requestId)
+                        .orElseThrow();
+
+        assertThat(canceled.getStatus())
+                .isEqualTo(GroomingRequestStatus.CANCELED);
+
+        assertThat(canceled.getCancellationReason())
+                .isEqualTo(
+                        "Customer requested cancellation."
+                );
+
+        assertThat(canceled.getCanceledAt())
+                .isNotNull();
+
+        assertThat(canceled.getAppointmentDate())
+                .isEqualTo(appointmentDate);
+
+        assertThat(canceled.getAppointmentTime())
+                .isEqualTo(appointmentTime);
+
+        assertThat(canceled.getGroomingClient().getId())
+                .isEqualTo(originalClientId);
+
+        assertThat(canceled.getDogName())
+                .isEqualTo(originalDogName);
+
+        assertThat(canceled.getDenialReason())
+                .isNull();
+
+        assertThat(canceled.getCompletedAt())
+                .isNull();
+
+        assertThat(pricingSnapshot(requestId))
+                .isEqualTo(originalPricing);
+
+        // The other appointment is unaffected.
+
+        assertScheduledSlot(
+                secondRequestId,
+                appointmentDate,
+                appointmentTime
+        );
+
+        // Only the remaining appointment is scheduled.
+
+        mvc.perform(get("/groomer"))
+                .andExpect(status().isOk())
+                .andExpect(
+                        model().attribute(
+                                "upcomingAppointmentCount",
+                                1L
+                        )
+                )
+                .andExpect(
+                        content().string(
+                                not(
+                                        containsString(
+                                                "groomingAppointmentModal-"
+                                                        + requestId + "\""
+                                        )
+                                )
+                        )
+                );
+
+        // The canceled dog must no longer be
+        // included in overlap notifications.
+
+        mvc.perform(
+                        post(overlapUrl(secondRequestId))
+                                .with(csrf().asHeader())
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content(overlapBody())
+                )
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.dogNames.length()")
+                                .value(0)
+                );
+    }
+
+    // ==========================================
+// Cancellation tests 3-5: Invalid reasons
+// ==========================================
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{}",
+            "{\"reason\":null}",
+            "{\"reason\":\"   \"}"
+    })
+    @WithMockUser(roles = "GROOMER")
+    void rejectsInvalidCancellationReasons(
+            String body
+    ) throws Exception {
+
+        approveForRescheduling();
+
+        submitCancellation(body)
+                .andExpect(status().isBadRequest());
+
+        assertScheduledSlot(
+                requestId,
+                appointmentDate,
+                appointmentTime
+        );
+
+        GroomingRequest request =
+                requestRepository.findById(requestId)
+                        .orElseThrow();
+
+        assertThat(request.getCancellationReason())
+                .isNull();
+
+        assertThat(request.getCanceledAt())
+                .isNull();
+    }
+
+    // ==========================================
+// Cancellation test 6: Reason length
+// ==========================================
+
+    @Test
+    @WithMockUser(roles = "GROOMER")
+    void rejectsExcessivelyLongCancellationReason()
+            throws Exception {
+
+        approveForRescheduling();
+
+        submitCancellation(
+                cancellationBody("a".repeat(501))
+        )
+                .andExpect(status().isBadRequest());
+
+        assertScheduledSlot(
+                requestId,
+                appointmentDate,
+                appointmentTime
+        );
+    }
+
+    // ==========================================
+// Cancellation tests 7-9: Lifecycle validation
+// ==========================================
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "PENDING",
+            "DENIED",
+            "COMPLETED"
+    })
+    @WithMockUser(roles = "GROOMER")
+    void cannotCancelNonScheduledRequests(
+            String requestStatus
+    ) throws Exception {
+
+        if ("DENIED".equals(requestStatus)) {
+
+            submitDenial(
+                    denialBody("Test denial reason.")
+            )
+                    .andExpect(status().isOk());
+        }
+
+        if ("COMPLETED".equals(requestStatus)) {
+
+            approveForRescheduling();
+
+            GroomingRequest completed =
+                    requestRepository.findById(requestId)
+                            .orElseThrow();
+
+            completed.setStatus(
+                    GroomingRequestStatus.COMPLETED
+            );
+
+            completed.setCompletedAt(
+                    businessClock.instant()
+            );
+
+            requestRepository.saveAndFlush(completed);
+        }
+
+        flushAndClear();
+
+        var originalPricing =
+                pricingSnapshot(requestId);
+
+        submitCancellation(
+                cancellationBody("Test cancellation reason.")
+        )
+                .andExpect(status().isConflict());
+
+        flushAndClear();
+
+        GroomingRequest request =
+                requestRepository.findById(requestId)
+                        .orElseThrow();
+
+        assertThat(request.getStatus())
+                .isEqualTo(
+                        GroomingRequestStatus.valueOf(
+                                requestStatus
+                        )
+                );
+
+        assertThat(request.getCancellationReason())
+                .isNull();
+
+        assertThat(request.getCanceledAt())
+                .isNull();
+
+        assertThat(pricingSnapshot(requestId))
+                .isEqualTo(originalPricing);
+    }
+
+    // ==========================================
+// Cancellation test 10: Canceled lifecycle
+// ==========================================
+
+    @Test
+    @WithMockUser(roles = "GROOMER")
+    void cannotCancelOrRescheduleCanceledAppointment()
+            throws Exception {
+
+        approveForRescheduling();
+
+        submitCancellation(
+                cancellationBody("Original cancellation reason.")
+        )
+                .andExpect(status().isOk());
+
+        flushAndClear();
+
+        GroomingRequest original =
+                requestRepository.findById(requestId)
+                        .orElseThrow();
+
+        var originalCanceledAt =
+                original.getCanceledAt();
+
+        var originalPricing =
+                pricingSnapshot(requestId);
+
+        // Reject repeated cancellation.
+
+        submitCancellation(
+                cancellationBody("Replacement cancellation reason.")
+        )
+                .andExpect(status().isConflict());
+
+        // Reject rescheduling a canceled appointment.
+
+        submitReschedule(
+                rescheduleBody(
+                        appointmentDate.plusDays(1),
+                        LocalTime.of(11, 0)
+                )
+        )
+                .andExpect(status().isConflict());
+
+        flushAndClear();
+
+        GroomingRequest canceled =
+                requestRepository.findById(requestId)
+                        .orElseThrow();
+
+        assertThat(canceled.getStatus())
+                .isEqualTo(GroomingRequestStatus.CANCELED);
+
+        assertThat(canceled.getCancellationReason())
+                .isEqualTo("Original cancellation reason.");
+
+        assertThat(canceled.getCanceledAt())
+                .isEqualTo(originalCanceledAt);
+
+        assertThat(canceled.getAppointmentDate())
+                .isEqualTo(appointmentDate);
+
+        assertThat(canceled.getAppointmentTime())
+                .isEqualTo(appointmentTime);
+
+        assertThat(pricingSnapshot(requestId))
+                .isEqualTo(originalPricing);
+    }
+
+    // ==========================================
+// Cancellation test 11: Unknown request
+// ==========================================
+
+    @Test
+    @WithMockUser(roles = "GROOMER")
+    void cannotCancelUnknownAppointment()
+            throws Exception {
+
+        mvc.perform(
+                        post(cancellationUrl(-1L))
+                                .with(csrf().asHeader())
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content(
+                                        cancellationBody(
+                                                "Test cancellation reason."
+                                        )
+                                )
+                )
+                .andExpect(status().isNotFound());
+    }
+
+    // ==========================================
+// Cancellation tests 12-13: Unauthorized roles
+// ==========================================
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "CUSTOMER",
+            "EMPLOYEE"
+    })
+    void unauthorizedRolesCannotCancelAppointment(
+            String role
+    ) throws Exception {
+
+        scheduleFixture(
+                requestId,
+                appointmentDate,
+                appointmentTime
+        );
+
+        mvc.perform(
+                        post(cancellationUrl(requestId))
+                                .with(
+                                        user("other-user")
+                                                .roles(role)
+                                )
+                                .with(csrf().asHeader())
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content(
+                                        cancellationBody(
+                                                "Unauthorized cancellation."
+                                        )
+                                )
+                )
+                .andExpect(status().isForbidden());
+
+        assertScheduledSlot(
+                requestId,
+                appointmentDate,
+                appointmentTime
+        );
+    }
+
+    // ==========================================
+// Cancellation test 14: CSRF protection
+// ==========================================
+
+    @Test
+    @WithMockUser(roles = "GROOMER")
+    void cancellationRequiresCsrfToken()
+            throws Exception {
+
+        approveForRescheduling();
+
+        mvc.perform(
+                        post(cancellationUrl(requestId))
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content(
+                                        cancellationBody(
+                                                "Test cancellation reason."
+                                        )
+                                )
+                )
+                .andExpect(status().isForbidden());
+
+        assertScheduledSlot(
+                requestId,
+                appointmentDate,
+                appointmentTime
+        );
+    }
+
+    // ==========================================
+// Cancellation test 15: Anonymous access
+// ==========================================
+
+    @Test
+    void anonymousCannotCancelAppointment()
+            throws Exception {
+
+        scheduleFixture(
+                requestId,
+                appointmentDate,
+                appointmentTime
+        );
+
+        mvc.perform(
+                        post(cancellationUrl(requestId))
+                                .with(csrf().asHeader())
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content(
+                                        cancellationBody(
+                                                "Anonymous cancellation."
                                         )
                                 )
                 )

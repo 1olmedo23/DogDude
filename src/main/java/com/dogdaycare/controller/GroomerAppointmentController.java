@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import com.dogdaycare.service.GroomingAppointmentService.DenialResult;
 import com.dogdaycare.service.GroomingAppointmentService.RescheduleResult;
+import com.dogdaycare.service.GroomingAppointmentService.CancellationResult;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -76,6 +77,29 @@ public class GroomerAppointmentController {
                         requestId,
                         form.appointmentDate(),
                         form.appointmentTime()
+                );
+
+        return ResponseEntity.ok(result);
+    }
+
+    // ==========================================
+// Cancel a grooming appointment
+// ==========================================
+
+    @PostMapping(
+            value = "/{requestId}/cancel",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<CancellationResult> cancelAppointment(
+            @PathVariable Long requestId,
+            @RequestBody CancellationRequest form
+    ) {
+
+        CancellationResult result =
+                appointmentService.cancelAppointment(
+                        requestId,
+                        form.reason()
                 );
 
         return ResponseEntity.ok(result);
@@ -186,6 +210,11 @@ public class GroomerAppointmentController {
     }
 
     public record DenialRequest(
+            String reason
+    ) {
+    }
+
+    public record CancellationRequest(
             String reason
     ) {
     }
