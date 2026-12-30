@@ -13,6 +13,10 @@ import org.springframework.web.server.ResponseStatusException;
 import com.dogdaycare.service.GroomingAppointmentService.DenialResult;
 import com.dogdaycare.service.GroomingAppointmentService.RescheduleResult;
 import com.dogdaycare.service.GroomingAppointmentService.CancellationResult;
+import com.dogdaycare.service.GroomingAppointmentService.CompletionOptions;
+import com.dogdaycare.service.GroomingAppointmentService.CompletionResult;
+
+import java.math.BigDecimal;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -155,6 +159,50 @@ public class GroomerAppointmentController {
     }
 
     // ==========================================
+// Load appointment completion options
+// ==========================================
+
+    @PostMapping(
+            value = "/{requestId}/completion-options",
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<CompletionOptions> completionOptions(
+            @PathVariable Long requestId
+    ) {
+
+        return ResponseEntity.ok(
+                appointmentService.loadCompletionOptions(
+                        requestId
+                )
+        );
+    }
+
+// ==========================================
+// Complete a grooming appointment
+// ==========================================
+
+    @PostMapping(
+            value = "/{requestId}/complete",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<CompletionResult> completeAppointment(
+            @PathVariable Long requestId,
+            @RequestBody CompletionRequest form
+    ) {
+
+        CompletionResult result =
+                appointmentService.completeAppointment(
+                        requestId,
+                        form.addOns(),
+                        form.finalPrices(),
+                        form.completionNote()
+                );
+
+        return ResponseEntity.ok(result);
+    }
+
+    // ==========================================
     // Error responses
     // ==========================================
 
@@ -216,6 +264,13 @@ public class GroomerAppointmentController {
 
     public record CancellationRequest(
             String reason
+    ) {
+    }
+
+    public record CompletionRequest(
+            List<String> addOns,
+            Map<String, BigDecimal> finalPrices,
+            String completionNote
     ) {
     }
 }

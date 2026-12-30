@@ -2399,4 +2399,313 @@ class GroomerAppointmentIntegrationTest {
                 appointmentTime
         );
     }
+
+    // ==========================================
+// Complete appointment and preserve pricing
+// ==========================================
+
+    @Test
+    @WithMockUser(roles = "GROOMER")
+    void completesAppointmentAndPreservesPricing()
+            throws Exception {
+
+        approveForRescheduling();
+
+        var originalPricing = pricingSnapshot(requestId);
+
+        submitCompletion("""
+            {
+                "addOns": [
+                    "HAIRCUT",
+                    "NAIL_TRIM_AND_GRIND"
+                ],
+                "finalPrices": {
+                    "HAIRCUT": 85
+                },
+                "completionNote": "Grooming completed successfully."
+            }
+            """)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.finalTotal").value(205))
+                .andExpect(jsonPath("$.completedAt").exists());
+
+        flushAndClear();
+
+        GroomingRequest request =
+                requestRepository.findById(requestId)
+                        .orElseThrow();
+
+        assertThat(request.getStatus())
+                .isEqualTo(GroomingRequestStatus.COMPLETED);
+
+        assertThat(request.getCompletedAt())
+                .isNotNull();
+
+        assertThat(request.getCompletionNote())
+                .isEqualTo("Grooming completed successfully.");
+
+        assertThat(request.getAppointmentDate())
+                .isEqualTo(appointmentDate);
+
+        assertThat(request.getAppointmentTime())
+                .isEqualTo(appointmentTime);
+
+        var finalItems = serviceItemRepository
+                .findByGroomingRequestIdAndPricingStageOrderByIdAsc(
+                        requestId,
+                        GroomingPricingStage.FINAL
+                );
+
+        assertThat(finalItems).hasSize(3);
+
+        assertThat(finalItems)
+                .allSatisfy(item ->
+                        assertThat(item.getMinimumPrice())
+                                .isEqualByComparingTo(
+                                        item.getMaximumPrice()
+                                )
+                );
+
+        BigDecimal finalTotal = finalItems.stream()
+                .map(GroomingServiceItem::getMinimumPrice)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        assertThat(finalTotal)
+                .isEqualByComparingTo("205.00");
+
+        assertThat(pricingSnapshot(requestId).stream()
+                .filter(item ->
+                        item.stage() != GroomingPricingStage.FINAL
+                )
+                .toList())
+                .isEqualTo(originalPricing);
+    }
+
+    // ==========================================
+// Remove add-ons and prevent repeated completion
+// ==========================================
+
+    @Test
+    @WithMockUser(roles = "GROOMER")
+    void completesBaseGroomingAndLocksAppointment()
+            throws Exception {
+
+        approveForRescheduling();
+
+        String body = """
+            {
+                "addOns": [],
+                "finalPrices": {}
+            }
+            """;
+
+        submitCompletion(body)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.finalTotal").value(95));
+
+        flushAndClear();
+
+        var completedPricing = pricingSnapshot(requestId);
+
+        var finalItems = serviceItemRepository
+                .findByGroomingRequestIdAndPricingStageOrderByIdAsc(
+                        requestId,
+                        GroomingPricingStage.FINAL
+                );
+
+        assertThat(finalItems).hasSize(1);
+
+        assertThat(finalItems.get(0).getServiceCode())
+                .isEqualTo("BASE_GROOMING");
+
+        submitCompletion(body)
+                .andExpect(status().isConflict());
+
+        flushAndClear();
+
+        assertThat(pricingSnapshot(requestId))
+                .isEqualTo(completedPricing);
+    }
+
+    private ResultActions submitCompletion(String body)
+            throws Exception {
+
+        return mvc.perform(
+                post("/groomer/requests/"
+                        + requestId
+                        + "/complete")
+                        .with(csrf().asHeader())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body)
+        );
+    }
+
+    // ==========================================
+// Reject invalid final pricing
+// ==========================================
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            """
+            {
+                "addOns": ["HAIRCUT"],
+                "finalPrices": {"HAIRCUT": 44.99}
+            }
+            """,
+            """
+            {
+                "addOns": ["HAIRCUT"],
+                "finalPrices": {"HAIRCUT": 140.01}
+            }
+            """,
+            """
+            {
+                "addOns": ["HAIRCUT"],
+                "finalPrices": {"HAIRCUT": 85.50}
+            }
+            """,
+            """
+            {
+                "addOns": ["HAIRCUT"],
+                "finalPrices": {}
+            }
+            """,
+            """
+            {
+                "addOns": [],
+                "finalPrices": {"BASE_GROOMING": 50}
+            }
+            """
+    })
+    @WithMockUser(roles = "GROOMER")
+    void rejectsInvalidFinalPricing(String body)
+            throws Exception {
+
+        approveForRescheduling();
+
+        var originalPricing = pricingSnapshot(requestId);
+
+        submitCompletion(body)
+                .andExpect(status().isBadRequest());
+
+        assertScheduledSlot(
+                requestId,
+                appointmentDate,
+                appointmentTime
+        );
+
+        assertThat(pricingSnapshot(requestId))
+                .isEqualTo(originalPricing);
+    }
+
+    // ==========================================
+// Preserve stored agreed pricing at completion
+// ==========================================
+
+    @Test
+    @WithMockUser(roles = "GROOMER")
+    void completionUsesStoredAgreedPricing()
+            throws Exception {
+
+        approveForRescheduling();
+
+        var agreedHaircut = serviceItemRepository
+                .findByGroomingRequestIdAndPricingStageOrderByIdAsc(
+                        requestId,
+                        GroomingPricingStage.AGREED
+                )
+                .stream()
+                .filter(item ->
+                        "HAIRCUT".equals(item.getServiceCode())
+                )
+                .findFirst()
+                .orElseThrow();
+
+        agreedHaircut.setMinimumPrice(
+                new BigDecimal("60.00")
+        );
+
+        agreedHaircut.setMaximumPrice(
+                new BigDecimal("80.00")
+        );
+
+        serviceItemRepository.save(agreedHaircut);
+
+        flushAndClear();
+
+        mvc.perform(
+                        post("/groomer/requests/"
+                                + requestId
+                                + "/completion-options")
+                                .with(csrf().asHeader())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{}")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].serviceCode")
+                        .value("BASE_GROOMING"))
+                .andExpect(jsonPath("$.items[0].agreed")
+                        .value(true))
+                .andExpect(jsonPath("$.items[1].serviceCode")
+                        .value("HAIRCUT"))
+                .andExpect(jsonPath("$.items[1].price.minimum")
+                        .value(60))
+                .andExpect(jsonPath("$.items[1].price.maximum")
+                        .value(80));
+
+        submitCompletion("""
+            {
+                "addOns": ["HAIRCUT"],
+                "finalPrices": {"HAIRCUT": 100}
+            }
+            """)
+                .andExpect(status().isBadRequest());
+
+        submitCompletion("""
+            {
+                "addOns": ["HAIRCUT"],
+                "finalPrices": {"HAIRCUT": 75}
+            }
+            """)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.finalTotal").value(170));
+    }
+
+    // ==========================================
+// Completion requires a scheduled appointment
+// ==========================================
+
+    @Test
+    @WithMockUser(roles = "GROOMER")
+    void cannotCompletePendingRequest()
+            throws Exception {
+
+        flushAndClear();
+
+        var originalPricing = pricingSnapshot(requestId);
+
+        submitCompletion("""
+            {
+                "addOns": [],
+                "finalPrices": {}
+            }
+            """)
+                .andExpect(status().isConflict());
+
+        flushAndClear();
+
+        GroomingRequest request =
+                requestRepository.findById(requestId)
+                        .orElseThrow();
+
+        assertThat(request.getStatus())
+                .isEqualTo(GroomingRequestStatus.PENDING);
+
+        assertThat(request.getCompletedAt())
+                .isNull();
+
+        assertThat(pricingSnapshot(requestId))
+                .isEqualTo(originalPricing);
+    }
 }

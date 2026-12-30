@@ -152,6 +152,34 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // ==========================================
+// Coordinate appointment management actions
+// ==========================================
+
+    function syncAppointmentActions(modal) {
+
+        const actions = [
+            ['[data-reschedule-form]', '[data-reschedule-toggle]'],
+            ['[data-cancellation-form]', '[data-cancellation-toggle]'],
+            ['[data-completion-form]', '[data-completion-toggle]']
+        ].map(([formSelector, toggleSelector]) => ({
+
+            form: modal.querySelector(formSelector),
+
+            toggle: modal.querySelector(toggleSelector)
+
+        })).filter(action => action.form && action.toggle);
+
+        actions.forEach(function (action) {
+
+            action.toggle.disabled =
+                action.form.dataset.appointmentBusy === 'true'
+                || actions.some(other =>
+                    other !== action && !other.form.hidden
+                );
+        });
+    }
+
+    // ==========================================
     // Initialize each grooming request
     // ==========================================
 
@@ -1138,10 +1166,6 @@ document.addEventListener('DOMContentLoaded', function () {
             '[data-reschedule-toggle]'
         );
 
-        const cancellationToggle = modal.querySelector(
-            '[data-cancellation-toggle]'
-        );
-
         const dateInput = form.querySelector(
             '[data-reschedule-date]'
         );
@@ -1204,14 +1228,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 || !timeInput.value
                 || checkedSlot !== currentSlot();
 
-            // Keep cancellation unavailable while
-            // the rescheduling form is open.
-
-            if (cancellationToggle) {
-
-                cancellationToggle.disabled =
-                    submitting || !form.hidden;
-            }
+            syncAppointmentActions(modal);
         }
 
         function showSlotStatus(message, isError) {
@@ -1437,7 +1454,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         toggle.addEventListener('click', function () {
 
-            if (submitting) {
+            if (submitting || toggle.disabled) {
 
                 return;
             }
@@ -1486,7 +1503,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             submitting = value;
 
-            toggle.disabled = value;
+            form.dataset.appointmentBusy = String(value);
 
             dateInput.disabled = value;
 
@@ -1617,10 +1634,6 @@ document.addEventListener('DOMContentLoaded', function () {
             '[data-cancellation-toggle]'
         );
 
-        const rescheduleToggle = modal.querySelector(
-            '[data-reschedule-toggle]'
-        );
-
         const rescheduleForm = modal.querySelector(
             '[data-reschedule-form]'
         );
@@ -1658,10 +1671,6 @@ document.addEventListener('DOMContentLoaded', function () {
             characterCount.textContent =
                 reasonInput.value.length;
 
-            toggle.disabled =
-                canceling
-                || (rescheduleForm && !rescheduleForm.hidden);
-
             reasonInput.disabled = canceling;
 
             backButton.disabled = canceling;
@@ -1672,14 +1681,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 || reason.length === 0
                 || reason.length > 500;
 
-            // Prevent rescheduling while the
-            // cancellation form is open.
+            form.dataset.appointmentBusy = String(canceling);
 
-            if (rescheduleToggle) {
-
-                rescheduleToggle.disabled =
-                    canceling || !form.hidden;
-            }
+            syncAppointmentActions(modal);
         }
 
         function clearCancellationError() {
@@ -1746,6 +1750,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (
                 canceling
+                || toggle.disabled
                 || (rescheduleForm && !rescheduleForm.hidden)
             ) {
 
@@ -1868,5 +1873,580 @@ document.addEventListener('DOMContentLoaded', function () {
         );
 
         updateCancellationControls();
+    });
+
+    // ==========================================
+// Grooming appointment completion
+// ==========================================
+
+    document.querySelectorAll(
+        '[data-completion-form]'
+    ).forEach(function (form) {
+
+        const modal = form.closest('.groomer-request-modal');
+
+        const toggle = modal.querySelector('[data-completion-toggle]');
+
+        const editor = form.querySelector('[data-completion-editor]');
+
+        const itemsContainer = form.querySelector('[data-completion-items]');
+
+        const itemTemplate = form.querySelector('[data-completion-item-template]');
+
+        const noteInput = form.querySelector('[data-completion-note]');
+
+        const total = form.querySelector('[data-completion-total]');
+
+        const statusMessage = form.querySelector('[data-completion-status]');
+
+        const errorMessage = form.querySelector('[data-completion-error]');
+
+        const backButton = form.querySelector('[data-completion-back]');
+
+        const confirmButton = form.querySelector('[data-completion-confirm]');
+
+        let rows = [];
+
+        let activeOptionsRequest = null;
+
+        let submitting = false;
+
+        // ==========================================
+        // Completion feedback
+        // ==========================================
+
+        function showError(message) {
+
+            errorMessage.textContent = message;
+
+            errorMessage.hidden = !message;
+        }
+
+        function showStatus(message) {
+
+            statusMessage.textContent = message;
+
+            statusMessage.hidden = !message;
+        }
+
+        // ==========================================
+        // Resolve final service price
+        // ==========================================
+
+        function getPriceInCents(row) {
+
+            if (row.fixed) {
+
+                return row.minimum;
+            }
+
+            const value = row.priceInput.value.trim();
+
+            // Only whole-dollar amounts are accepted.
+
+            if (!/^\d+$/.test(value)) {
+
+                return null;
+            }
+
+            const cents = Number(value) * 100;
+
+            if (
+                !Number.isSafeInteger(cents)
+                || cents < row.minimum
+                || cents > row.maximum
+            ) {
+
+                return null;
+            }
+
+            return cents;
+        }
+
+        // ==========================================
+        // Calculate final total and update controls
+        // ==========================================
+
+        function updateCompletionControls() {
+
+            let valid = rows.length > 0 && !editor.hidden;
+
+            let totalCents = 0;
+
+            const addOns = [];
+
+            const finalPrices = {};
+
+            for (const row of rows) {
+
+                const selected =
+                    row.base || row.choice.checked;
+
+                const editablePrice =
+                    selected && !row.fixed;
+
+                row.choice.disabled =
+                    submitting || row.base;
+
+                row.pricePanel.hidden =
+                    !editablePrice;
+
+                row.priceInput.disabled =
+                    submitting || !editablePrice;
+
+                row.priceInput.required =
+                    editablePrice;
+
+                const cents = selected
+                    ? getPriceInCents(row)
+                    : null;
+
+                row.priceInput.classList.toggle(
+                    'is-invalid',
+                    editablePrice
+                    && cents === null
+                    && row.priceInput.value !== ''
+                );
+
+                if (!selected) {
+
+                    continue;
+                }
+
+                if (!row.base) {
+
+                    addOns.push(row.choice.value);
+                }
+
+                if (cents === null) {
+
+                    valid = false;
+
+                    continue;
+                }
+
+                totalCents += cents;
+
+                if (!row.fixed) {
+
+                    finalPrices[row.choice.value] =
+                        cents / 100;
+                }
+            }
+
+            total.textContent = valid
+                ? moneyFormatter.format(totalCents / 100)
+                : '—';
+
+            noteInput.disabled = submitting;
+
+            backButton.disabled = submitting;
+
+            confirmButton.disabled =
+                submitting
+                || form.hidden
+                || !valid
+                || noteInput.value.trim().length > 500;
+
+            confirmButton.textContent = submitting
+                ? 'Completing…'
+                : 'Confirm Completion';
+
+            form.dataset.appointmentBusy =
+                String(submitting);
+
+            syncAppointmentActions(modal);
+
+            return {
+                valid: valid
+                    && noteInput.value.trim().length <= 500,
+
+                totalCents: totalCents,
+
+                addOns: addOns,
+
+                finalPrices: finalPrices,
+
+                completionNote: noteInput.value.trim()
+            };
+        }
+
+        // ==========================================
+        // Render available grooming services
+        // ==========================================
+
+        function renderOptions(items) {
+
+            rows = [];
+
+            itemsContainer.replaceChildren();
+
+            if (
+                !Array.isArray(items)
+                || !items.some(item =>
+                    item.serviceCode === 'BASE_GROOMING'
+                )
+            ) {
+
+                throw new Error(
+                    'Completion pricing is unavailable.'
+                );
+            }
+
+            items.forEach(function (item, index) {
+
+                const fragment =
+                    itemTemplate.content.cloneNode(true);
+
+                const choice =
+                    fragment.querySelector('[data-final-choice]');
+
+                const name =
+                    fragment.querySelector('[data-final-name]');
+
+                const price =
+                    fragment.querySelector('[data-final-range]');
+
+                const pricePanel =
+                    fragment.querySelector('[data-final-price-panel]');
+
+                const priceInput =
+                    fragment.querySelector('[data-final-price]');
+
+                const priceLabel =
+                    fragment.querySelector('[data-final-price-label]');
+
+                const base =
+                    item.serviceCode === 'BASE_GROOMING';
+
+                const minimum =
+                    Math.round(Number(item.price.minimum) * 100);
+
+                const maximum =
+                    Math.round(Number(item.price.maximum) * 100);
+
+                const fixed = minimum === maximum;
+
+                choice.id =
+                    form.id + '-service-' + index;
+
+                choice.value = item.serviceCode;
+
+                choice.checked = base || item.agreed;
+
+                name.htmlFor = choice.id;
+
+                name.textContent = item.serviceName;
+
+                price.textContent =
+                    (base ? 'Required · ' : '')
+                    + (fixed ? 'Fixed price: ' : 'Allowed range: ')
+                    + formatPrice(item.price);
+
+                priceInput.id = choice.id + '-price';
+
+                priceLabel.htmlFor = priceInput.id;
+
+                priceLabel.textContent =
+                    'Final price for ' + item.serviceName;
+
+                const row = {
+                    choice,
+                    pricePanel,
+                    priceInput,
+                    base,
+                    fixed,
+                    minimum,
+                    maximum
+                };
+
+                rows.push(row);
+
+                // Prevent conflicting nail services.
+
+                choice.addEventListener('change', function () {
+
+                    if (
+                        choice.checked
+                        && nailServices.has(choice.value)
+                    ) {
+
+                        rows.forEach(function (other) {
+
+                            if (
+                                other !== row
+                                && nailServices.has(other.choice.value)
+                            ) {
+
+                                other.choice.checked = false;
+                            }
+                        });
+                    }
+
+                    showError('');
+
+                    updateCompletionControls();
+                });
+
+                priceInput.addEventListener('input', function () {
+
+                    showError('');
+
+                    updateCompletionControls();
+                });
+
+                itemsContainer.appendChild(fragment);
+            });
+        }
+
+        // ==========================================
+        // Load completion pricing from the server
+        // ==========================================
+
+        async function loadOptions() {
+
+            const controller = new AbortController();
+
+            activeOptionsRequest = controller;
+
+            showError('');
+
+            showStatus('Loading final service options…');
+
+            try {
+
+                const result = await postJson(
+                    form.dataset.completionOptionsUrl,
+                    {},
+                    controller.signal
+                );
+
+                if (
+                    controller.signal.aborted
+                    || activeOptionsRequest !== controller
+                    || form.hidden
+                ) {
+
+                    return;
+                }
+
+                renderOptions(result.items);
+
+                editor.hidden = false;
+
+            } catch (error) {
+
+                if (
+                    controller.signal.aborted
+                    || activeOptionsRequest !== controller
+                ) {
+
+                    return;
+                }
+
+                showError(
+                    error.message
+                    || 'Unable to load final service options.'
+                );
+
+            } finally {
+
+                if (activeOptionsRequest === controller) {
+
+                    activeOptionsRequest = null;
+
+                    showStatus('');
+
+                    updateCompletionControls();
+                }
+            }
+        }
+
+        // ==========================================
+        // Close completion form and discard changes
+        // ==========================================
+
+        function closeCompletionForm() {
+
+            if (submitting) {
+
+                return;
+            }
+
+            if (activeOptionsRequest) {
+
+                activeOptionsRequest.abort();
+
+                activeOptionsRequest = null;
+            }
+
+            form.reset();
+
+            rows = [];
+
+            itemsContainer.replaceChildren();
+
+            editor.hidden = true;
+
+            form.hidden = true;
+
+            toggle.textContent = 'Complete Appointment';
+
+            toggle.setAttribute(
+                'aria-expanded',
+                'false'
+            );
+
+            showError('');
+
+            showStatus('');
+
+            updateCompletionControls();
+        }
+
+        // ==========================================
+        // Open completion form
+        // ==========================================
+
+        toggle.addEventListener('click', function () {
+
+            if (submitting || toggle.disabled) {
+
+                return;
+            }
+
+            if (!form.hidden) {
+
+                closeCompletionForm();
+
+                return;
+            }
+
+            form.hidden = false;
+
+            toggle.textContent = 'Close Completion Form';
+
+            toggle.setAttribute(
+                'aria-expanded',
+                'true'
+            );
+
+            updateCompletionControls();
+
+            form.scrollIntoView({
+                block: 'start'
+            });
+
+            loadOptions();
+        });
+
+        backButton.addEventListener('click', function () {
+
+            closeCompletionForm();
+
+            toggle.focus();
+        });
+
+        noteInput.addEventListener('input', function () {
+
+            showError('');
+
+            updateCompletionControls();
+        });
+
+        // ==========================================
+        // Confirm grooming appointment completion
+        // ==========================================
+
+        form.addEventListener('submit', async function (event) {
+
+            event.preventDefault();
+
+            if (submitting || form.hidden) {
+
+                return;
+            }
+
+            const result = updateCompletionControls();
+
+            if (!result.valid || !form.reportValidity()) {
+
+                return;
+            }
+
+            const confirmed = window.confirm(
+                'Complete this grooming appointment for '
+                + moneyFormatter.format(result.totalCents / 100)
+                + '? Completed records cannot be edited.'
+            );
+
+            if (!confirmed) {
+
+                return;
+            }
+
+            showError('');
+
+            submitting = true;
+
+            updateCompletionControls();
+
+            try {
+
+                await postJson(
+                    form.dataset.completionUrl,
+                    {
+                        addOns: result.addOns,
+
+                        finalPrices: result.finalPrices,
+
+                        completionNote: result.completionNote
+                    }
+                );
+
+                // Remain on the Appointments tab.
+
+                window.history.replaceState(
+                    null,
+                    '',
+                    '#appointments'
+                );
+
+                window.location.reload();
+
+            } catch (error) {
+
+                showError(
+                    error.message
+                    || 'Unable to complete this appointment.'
+                );
+
+                submitting = false;
+
+                updateCompletionControls();
+            }
+        });
+
+        // ==========================================
+        // Appointment modal lifecycle
+        // ==========================================
+
+        modal.addEventListener(
+            'hide.bs.modal',
+            function (event) {
+
+                if (submitting) {
+
+                    event.preventDefault();
+                }
+            }
+        );
+
+        modal.addEventListener(
+            'hidden.bs.modal',
+            closeCompletionForm
+        );
+
+        updateCompletionControls();
     });
 });
