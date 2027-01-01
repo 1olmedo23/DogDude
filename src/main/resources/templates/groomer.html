@@ -714,7 +714,10 @@
 
         </section>
 
-        <!-- History -->
+        <!-- ==========================================
+     Grooming History
+     ========================================== -->
+
         <section class="tab-pane fade"
                  id="history"
                  role="tabpanel"
@@ -724,8 +727,125 @@
 
                 <h2>Grooming History</h2>
 
-                <div class="groomer-empty-state">
+                <!-- Empty history -->
+
+                <div class="groomer-empty-state"
+                     th:if="${groomingHistory.isEmpty()}">
+
                     No grooming history yet.
+
+                </div>
+
+                <!-- Historical requests -->
+
+                <div class="row g-4"
+                     th:unless="${groomingHistory.isEmpty()}">
+
+                    <div class="col-12 col-lg-6"
+                         th:each="record : ${groomingHistory}">
+
+                        <article class="groomer-request-card h-100"
+                                 th:attr="data-history-request-id=${record.id()}">
+
+                            <!-- Dog and status -->
+
+                            <div class="d-flex justify-content-between
+                                align-items-start flex-wrap gap-2 mb-2">
+
+                                <h3 class="text-break"
+                                    th:text="${record.dogName()}">
+
+                                    Dog name
+
+                                </h3>
+
+                                <span class="badge"
+                                      th:classappend="${record.badgeClass()}"
+                                      th:text="${record.statusLabel()}">
+
+                            Status
+
+                        </span>
+
+                            </div>
+
+                            <!-- Customer -->
+
+                            <div class="groomer-request-owner text-break"
+                                 th:text="${record.clientName()}">
+
+                                Customer name
+
+                            </div>
+
+                            <!-- Historical dates -->
+
+                            <dl class="row small mt-3 mb-3">
+
+                                <dt class="col-sm-4">
+                                    Appointment
+                                </dt>
+
+                                <dd class="col-sm-8"
+                                    th:text="${record.appointmentLabel()}">
+
+                                    Appointment date
+
+                                </dd>
+
+                                <dt class="col-sm-4"
+                                    th:text="${record.activityLabel()}">
+
+                                    Activity
+
+                                </dt>
+
+                                <dd class="col-sm-8"
+                                    th:text="${record.activityAt()}">
+
+                                    Activity date
+
+                                </dd>
+
+                            </dl>
+
+                            <!-- Pricing summary -->
+
+                            <div class="groomer-request-footer">
+
+                                <div>
+
+                                    <div class="small text-muted"
+                                         th:text="${record.summaryPriceLabel()}">
+
+                                        Total
+
+                                    </div>
+
+                                    <strong class="groomer-request-price"
+                                            th:text="${record.summaryPrice()}">
+
+                                        $0
+
+                                    </strong>
+
+                                </div>
+
+                                <button type="button"
+                                        class="btn btn-outline-primary"
+                                        data-bs-toggle="modal"
+                                        th:attr="data-bs-target=|#groomingHistoryModal-${record.id()}|">
+
+                                    View Details
+
+                                </button>
+
+                            </div>
+
+                        </article>
+
+                    </div>
+
                 </div>
 
             </div>
@@ -735,6 +855,244 @@
     </div>
 
 </main>
+
+<!-- ==========================================
+     Grooming History Details
+     ========================================== -->
+
+<div class="modal fade groomer-request-modal"
+     th:each="record : ${groomingHistory}"
+     th:id="|groomingHistoryModal-${record.id()}|"
+     th:attr="aria-labelledby=|groomingHistoryTitle-${record.id()}|"
+     tabindex="-1"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-lg
+                modal-dialog-centered
+                modal-dialog-scrollable
+                modal-fullscreen-sm-down">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <div>
+
+                    <h2 class="modal-title fs-4 text-break"
+                        th:id="|groomingHistoryTitle-${record.id()}|"
+                        th:text="${record.dogName()}">
+
+                        Dog name
+
+                    </h2>
+
+                    <span class="small text-muted"
+                          th:text="|Request #${record.id()}|">
+
+                        Request number
+
+                    </span>
+
+                </div>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Close">
+                </button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <!-- Status -->
+
+                <div class="mb-3">
+
+                    <span class="badge"
+                          th:classappend="${record.badgeClass()}"
+                          th:text="${record.statusLabel()}">
+
+                        Status
+
+                    </span>
+
+                </div>
+
+                <!-- Customer information -->
+
+                <section class="groomer-detail-section">
+
+                    <h3>Customer Information</h3>
+
+                    <dl class="row mb-0">
+
+                        <dt class="col-sm-4">Name</dt>
+
+                        <dd class="col-sm-8"
+                            th:text="${record.clientName()}">
+                        </dd>
+
+                        <dt class="col-sm-4">Email</dt>
+
+                        <dd class="col-sm-8 text-break"
+                            th:text="${record.clientEmail()}">
+                        </dd>
+
+                        <dt class="col-sm-4">Phone</dt>
+
+                        <dd class="col-sm-8"
+                            th:text="${record.clientPhone()}">
+                        </dd>
+
+                    </dl>
+
+                </section>
+
+                <!-- Dog information -->
+
+                <section class="groomer-detail-section">
+
+                    <h3>Dog Information</h3>
+
+                    <dl class="row mb-0">
+
+                        <dt class="col-sm-4">Name</dt>
+
+                        <dd class="col-sm-8"
+                            th:text="${record.dogName()}">
+                        </dd>
+
+                        <dt class="col-sm-4">Weight</dt>
+
+                        <dd class="col-sm-8"
+                            th:text="${record.weightRange()}">
+                        </dd>
+
+                        <dt class="col-sm-4">Coat Type</dt>
+
+                        <dd class="col-sm-8"
+                            th:text="${record.coatType()}">
+                        </dd>
+
+                        <dt class="col-sm-4">Muzzle Required</dt>
+
+                        <dd class="col-sm-8"
+                            th:text="${record.muzzleRequired()} ? 'Yes' : 'No'">
+                        </dd>
+
+                    </dl>
+
+                </section>
+
+                <!-- Stored pricing -->
+
+                <section class="groomer-detail-section"
+                         th:each="price : ${record.pricing()}">
+
+                    <h3 th:text="${price.label()}">
+
+                        Pricing
+
+                    </h3>
+
+                    <div class="groomer-service-row"
+                         th:each="service : ${price.services()}">
+
+                        <span th:text="${service.serviceName()}">
+                        </span>
+
+                        <strong th:text="${service.price()}">
+                        </strong>
+
+                    </div>
+
+                    <div class="groomer-estimated-total">
+
+                        <span>Total</span>
+
+                        <strong th:text="${price.total()}">
+                        </strong>
+
+                    </div>
+
+                </section>
+
+                <!-- Customer notes -->
+
+                <section class="groomer-detail-section">
+
+                    <h3>Customer Notes</h3>
+
+                    <p class="groomer-customer-note mb-0"
+                       th:text="${#strings.isEmpty(record.customerNote())
+                           ? 'No customer notes provided.'
+                           : record.customerNote()}">
+                    </p>
+
+                </section>
+
+                <!-- Appointment information -->
+
+                <section class="groomer-detail-section">
+
+                    <h3>Appointment Information</h3>
+
+                    <dl class="row mb-0">
+
+                        <dt class="col-sm-4">Appointment</dt>
+
+                        <dd class="col-sm-8"
+                            th:text="${record.appointmentLabel()}">
+                        </dd>
+
+                        <dt class="col-sm-4"
+                            th:text="${record.activityLabel()}">
+                        </dt>
+
+                        <dd class="col-sm-8"
+                            th:text="${record.activityAt()}">
+                        </dd>
+
+                    </dl>
+
+                </section>
+
+                <!-- Lifecycle notes -->
+
+                <section class="groomer-detail-section">
+
+                    <h3 th:text="${record.noteLabel()}">
+                        Notes
+                    </h3>
+
+                    <p class="groomer-customer-note mb-0"
+                       th:text="${#strings.isEmpty(record.note())
+                           ? 'No notes provided.'
+                           : record.note()}">
+                    </p>
+
+                </section>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+
+                    Close
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
 
 <!-- ==========================================
      Grooming Client Profiles

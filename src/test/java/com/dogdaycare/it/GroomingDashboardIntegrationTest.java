@@ -17,6 +17,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import com.dogdaycare.service.GroomingDashboardService.AppointmentDayView;
 import com.dogdaycare.service.GroomingDashboardService.RequestView;
+import com.dogdaycare.service.GroomingDashboardService.HistoryView;
+import com.dogdaycare.service.GroomingDashboardService.HistoryPriceView;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -188,6 +190,73 @@ class GroomingDashboardIntegrationTest {
         item.setServiceName(serviceName);
         item.setMinimumPrice(new BigDecimal(minimum));
         item.setMaximumPrice(new BigDecimal(maximum));
+
+        serviceItemRepository.save(item);
+    }
+
+    private GroomingRequest createHistoricalAppointment(
+            String dogName,
+            GroomingRequestStatus status,
+            String note
+    ) {
+
+        GroomingRequest request =
+                createRequest(client, dogName);
+
+        request.setStatus(status);
+
+        request.setAppointmentDate(
+                LocalDate.now(businessClock).minusDays(1)
+        );
+
+        request.setAppointmentTime(
+                LocalTime.of(10, 0)
+        );
+
+        switch (status) {
+
+            case COMPLETED -> {
+
+                request.setCompletedAt(
+                        businessClock.instant()
+                );
+
+                request.setCompletionNote(note);
+            }
+
+            case CANCELED -> {
+
+                request.setCanceledAt(
+                        businessClock.instant()
+                );
+
+                request.setCancellationReason(note);
+            }
+
+            default -> throw new IllegalArgumentException(
+                    "Unsupported historical appointment status."
+            );
+        }
+
+        return requestRepository.save(request);
+    }
+
+    private void saveFinalService(
+            GroomingRequest request,
+            String serviceCode,
+            String serviceName,
+            String price
+    ) {
+
+        GroomingServiceItem item = new GroomingServiceItem();
+
+        item.setGroomingRequest(request);
+        item.setPricingStage(GroomingPricingStage.FINAL);
+        item.setServiceCode(serviceCode);
+        item.setServiceName(serviceName);
+
+        item.setMinimumPrice(new BigDecimal(price));
+        item.setMaximumPrice(new BigDecimal(price));
 
         serviceItemRepository.save(item);
     }
@@ -492,6 +561,272 @@ class GroomingDashboardIntegrationTest {
                             .get("appointmentDays");
 
                     assertThat(days).isEmpty();
+                });
+    }
+
+    // ==========================================
+// Grooming history tests
+// ==========================================
+
+    @Test
+    @WithMockUser(roles = "GROOMER")
+    void historyDisplaysOnlyTerminalRequests()
+            throws Exception {
+
+        GroomingRequest completed =
+                createHistoricalAppointment(
+                        "Completed History Dog",
+                        GroomingRequestStatus.COMPLETED,
+                        "Grooming completed successfully."
+                );
+
+        GroomingRequest canceled =
+                createHistoricalAppointment(
+                        "Canceled History Dog",
+                        GroomingRequestStatus.CANCELED,
+                        "Customer requested cancellation."
+                );
+
+        GroomingRequest scheduled =
+                createScheduledRequest(
+                        "Scheduled History Dog",
+                        LocalDate.now(businessClock).plusDays(1),
+                        LocalTime.of(11, 0)
+                );
+
+        mvc.perform(get("/groomer"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeExists(
+                        "groomingHistory"
+                ))
+                .andExpect(content().string(
+                        containsString(
+                                "groomingHistoryModal-"
+                                        + completed.getId()
+                        )
+                ))
+                .andExpect(content().string(
+                        containsString(
+                                "groomingHistoryModal-"
+                                        + canceled.getId()
+                        )
+                ))
+                .andExpect(content().string(
+                        not(containsString(
+                                "groomingHistoryModal-"
+                                        + scheduled.getId()
+                        ))
+                ))
+                .andExpect(mvcResult -> {
+
+                    List<?> records = (List<?>) mvcResult
+                            .getModelAndView()
+                            .getModel()
+                            .get("groomingHistory");
+
+                    List<HistoryView> history = records.stream()
+                            .map(HistoryView.class::cast)
+                            .toList();
+
+                    assertThat(history).hasSize(3);
+
+                    assertThat(history)
+                            .extracting(HistoryView::dogName)
+                            .containsExactlyInAnyOrder(
+                                    "Completed History Dog",
+                                    "Canceled History Dog",
+                                    "Dashboard Test Denied Dog"
+                            );
+
+                    assertThat(history)
+                            .extracting(HistoryView::statusLabel)
+                            .containsExactlyInAnyOrder(
+                                    "Completed",
+                                    "Canceled",
+                                    "Denied"
+                            );
+
+                    assertThat(history)
+                            .extracting(HistoryView::dogName)
+                            .doesNotContain(
+                                    "Dashboard Test Buddy",
+                                    "Scheduled History Dog"
+                            );
+
+                    assertThat(history)
+                            .filteredOn(record ->
+                                    record.statusLabel().equals(
+                                            "Canceled"
+                                    )
+                            )
+                            .extracting(HistoryView::note)
+                            .containsExactly(
+                                    "Customer requested cancellation."
+                            );
+
+                    assertThat(history)
+                            .filteredOn(record ->
+                                    record.statusLabel().equals(
+                                            "Denied"
+                                    )
+                            )
+                            .extracting(HistoryView::note)
+                            .containsExactly(
+                                    "Test denial reason."
+                            );
+                });
+    }
+
+    @Test
+    @WithMockUser(roles = "GROOMER")
+    void historyPreservesStoredPricingAndLifecycleNotes()
+            throws Exception {
+
+        GroomingRequest completed =
+                createHistoricalAppointment(
+                        "Completed Pricing History Dog",
+                        GroomingRequestStatus.COMPLETED,
+                        "Grooming completed successfully."
+                );
+
+        // Original customer estimate.
+
+        saveEstimatedService(
+                completed,
+                "BASE_GROOMING",
+                "Base Grooming",
+                "95.00",
+                "95.00"
+        );
+
+        saveEstimatedService(
+                completed,
+                "HAIRCUT",
+                "Haircut",
+                "45.00",
+                "140.00"
+        );
+
+        saveEstimatedService(
+                completed,
+                "NAIL_TRIM_AND_GRIND",
+                "Nail Trim + Grind",
+                "25.00",
+                "25.00"
+        );
+
+        // Pricing agreed upon during approval.
+
+        saveAgreedService(
+                completed,
+                "BASE_GROOMING",
+                "Base Grooming",
+                "95.00",
+                "95.00"
+        );
+
+        saveAgreedService(
+                completed,
+                "HAIRCUT",
+                "Haircut",
+                "45.00",
+                "140.00"
+        );
+
+        // Final services and prices.
+
+        saveFinalService(
+                completed,
+                "BASE_GROOMING",
+                "Base Grooming",
+                "95.00"
+        );
+
+        saveFinalService(
+                completed,
+                "HAIRCUT",
+                "Haircut",
+                "85.00"
+        );
+
+        saveFinalService(
+                completed,
+                "NAIL_TRIM_AND_GRIND",
+                "Nail Trim + Grind",
+                "25.00"
+        );
+
+        mvc.perform(get("/groomer"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(
+                        containsString("$205")
+                ))
+                .andExpect(content().string(
+                        containsString(
+                                "Grooming completed successfully."
+                        )
+                ))
+                .andExpect(mvcResult -> {
+
+                    List<?> records = (List<?>) mvcResult
+                            .getModelAndView()
+                            .getModel()
+                            .get("groomingHistory");
+
+                    HistoryView history = records.stream()
+                            .map(HistoryView.class::cast)
+                            .filter(record ->
+                                    record.id().equals(
+                                            completed.getId()
+                                    )
+                            )
+                            .findFirst()
+                            .orElseThrow();
+
+                    assertThat(history.statusLabel())
+                            .isEqualTo("Completed");
+
+                    assertThat(history.summaryPriceLabel())
+                            .isEqualTo("Final total");
+
+                    assertThat(history.summaryPrice())
+                            .isEqualTo("$205");
+
+                    assertThat(history.noteLabel())
+                            .isEqualTo("Completion Notes");
+
+                    assertThat(history.note())
+                            .isEqualTo(
+                                    "Grooming completed successfully."
+                            );
+
+                    assertThat(history.pricing())
+                            .extracting(HistoryPriceView::label)
+                            .containsExactly(
+                                    "Original Estimate",
+                                    "Agreed Pricing",
+                                    "Final Pricing"
+                            );
+
+                    assertThat(history.pricing())
+                            .extracting(HistoryPriceView::total)
+                            .containsExactly(
+                                    "$165 – $260",
+                                    "$140 – $235",
+                                    "$205"
+                            );
+
+                    assertThat(
+                            history.pricing().get(0).services()
+                    ).hasSize(3);
+
+                    assertThat(
+                            history.pricing().get(1).services()
+                    ).hasSize(2);
+
+                    assertThat(
+                            history.pricing().get(2).services()
+                    ).hasSize(3);
                 });
     }
 }

@@ -10,6 +10,7 @@ import com.dogdaycare.service.GroomerDocumentAccessService.DocumentView;
 import com.dogdaycare.model.GroomingClient;
 import com.dogdaycare.repository.GroomingClientRepository;
 import com.dogdaycare.repository.GroomingRequestRepository.ClientRequestSummary;
+import java.time.Instant;
 
 import java.util.HashMap;
 
@@ -152,6 +153,260 @@ public class GroomingDashboardService {
                 upcomingAppointments,
                 completedServices,
                 appointmentDays
+        );
+    }
+
+    // ==========================================
+// Load grooming history
+// ==========================================
+
+    public List<HistoryView> loadHistory() {
+
+        List<GroomingRequest> requests = Stream.of(
+                        GroomingRequestStatus.COMPLETED,
+                        GroomingRequestStatus.CANCELED,
+                        GroomingRequestStatus.DENIED
+                )
+                .flatMap(status ->
+                        requestRepository
+                                .findByStatusOrderByCreatedAtDesc(status)
+                                .stream()
+                )
+                .sorted(
+                        Comparator
+                                .comparing(this::historyActivityAt)
+                                .thenComparing(GroomingRequest::getId)
+                                .reversed()
+                )
+                .toList();
+
+        if (requests.isEmpty()) {
+            return List.of();
+        }
+
+        List<Long> requestIds = requests.stream()
+                .map(GroomingRequest::getId)
+                .toList();
+
+        Map<Long, List<GroomingServiceItem>> estimatedItems =
+                loadServiceItems(
+                        requestIds,
+                        GroomingPricingStage.ESTIMATED
+                );
+
+        Map<Long, List<GroomingServiceItem>> agreedItems =
+                loadServiceItems(
+                        requestIds,
+                        GroomingPricingStage.AGREED
+                );
+
+        Map<Long, List<GroomingServiceItem>> finalItems =
+                loadServiceItems(
+                        requestIds,
+                        GroomingPricingStage.FINAL
+                );
+
+        return requests.stream()
+                .map(request -> createHistoryView(
+                        request,
+                        estimatedItems.getOrDefault(
+                                request.getId(),
+                                List.of()
+                        ),
+                        agreedItems.getOrDefault(
+                                request.getId(),
+                                List.of()
+                        ),
+                        finalItems.getOrDefault(
+                                request.getId(),
+                                List.of()
+                        )
+                ))
+                .toList();
+    }
+
+// ==========================================
+// Determine historical activity timestamp
+// ==========================================
+
+    private Instant historyActivityAt(GroomingRequest request) {
+
+        Instant activity = switch (request.getStatus()) {
+
+            case COMPLETED -> request.getCompletedAt();
+
+            case CANCELED -> request.getCanceledAt();
+
+            default -> request.getUpdatedAt();
+        };
+
+        return activity != null
+                ? activity
+                : request.getCreatedAt();
+    }
+
+// ==========================================
+// Convert historical request
+// ==========================================
+
+    private HistoryView createHistoryView(
+            GroomingRequest request,
+            List<GroomingServiceItem> estimatedItems,
+            List<GroomingServiceItem> agreedItems,
+            List<GroomingServiceItem> finalItems
+    ) {
+
+        DateTimeFormatter dateFormatter =
+                DateTimeFormatter.ofPattern(
+                        "MMM d, yyyy",
+                        Locale.US
+                );
+
+        DateTimeFormatter timeFormatter =
+                DateTimeFormatter.ofPattern(
+                        "h:mm a",
+                        Locale.US
+                );
+
+        DateTimeFormatter dateTimeFormatter =
+                DateTimeFormatter.ofPattern(
+                                "MMM d, yyyy 'at' h:mm a",
+                                Locale.US
+                        )
+                        .withZone(businessClock.getZone());
+
+        String appointmentLabel = "Not scheduled";
+
+        if (request.getAppointmentDate() != null) {
+
+            appointmentLabel = request.getAppointmentDate()
+                    .format(dateFormatter);
+
+            if (request.getAppointmentTime() != null) {
+
+                appointmentLabel += " at "
+                        + request.getAppointmentTime()
+                        .format(timeFormatter);
+            }
+        }
+
+        String statusLabel;
+        String badgeClass;
+        String noteLabel;
+        String note;
+
+        switch (request.getStatus()) {
+
+            case COMPLETED -> {
+
+                statusLabel = "Completed";
+                badgeClass = "bg-success";
+                noteLabel = "Completion Notes";
+                note = request.getCompletionNote();
+            }
+
+            case CANCELED -> {
+
+                statusLabel = "Canceled";
+                badgeClass = "bg-secondary";
+                noteLabel = "Cancellation Reason";
+                note = request.getCancellationReason();
+            }
+
+            case DENIED -> {
+
+                statusLabel = "Denied";
+                badgeClass = "bg-danger";
+                noteLabel = "Denial Reason";
+                note = request.getDenialReason();
+            }
+
+            default -> throw new IllegalArgumentException(
+                    "Request is not a historical record."
+            );
+        }
+
+        List<HistoryPriceView> pricing = Stream.of(
+                        createHistoryPriceView(
+                                "Original Estimate",
+                                estimatedItems
+                        ),
+                        createHistoryPriceView(
+                                "Agreed Pricing",
+                                agreedItems
+                        ),
+                        createHistoryPriceView(
+                                "Final Pricing",
+                                finalItems
+                        )
+                )
+                .filter(price -> !price.services().isEmpty())
+                .toList();
+
+        String summaryPriceLabel = switch (request.getStatus()) {
+
+            case COMPLETED -> "Final total";
+
+            case CANCELED -> "Agreed estimate";
+
+            default -> "Original estimate";
+        };
+
+        List<GroomingServiceItem> summaryItems =
+                switch (request.getStatus()) {
+
+                    case COMPLETED -> finalItems;
+
+                    case CANCELED -> agreedItems;
+
+                    default -> estimatedItems;
+                };
+
+        String summaryPrice = summaryItems.isEmpty()
+                ? "Unavailable"
+                : formatEstimateTotal(summaryItems);
+
+        String activityLabel =
+                request.getStatus() == GroomingRequestStatus.DENIED
+                        ? "Last updated"
+                        : statusLabel;
+
+        return new HistoryView(
+                request.getId(),
+                request.getDogName(),
+                request.getClientName(),
+                request.getClientEmail(),
+                formatPhone(request.getClientPhone()),
+                request.getWeightRange().getDisplayName(),
+                request.getCoatType().getDisplayName(),
+                request.isMuzzleRequired(),
+                request.getCustomerNote(),
+                statusLabel,
+                badgeClass,
+                appointmentLabel,
+                activityLabel,
+                dateTimeFormatter.format(historyActivityAt(request)),
+                summaryPriceLabel,
+                summaryPrice,
+                noteLabel,
+                note,
+                pricing
+        );
+    }
+
+// ==========================================
+// Historical pricing breakdown
+// ==========================================
+
+    private HistoryPriceView createHistoryPriceView(
+            String label,
+            List<GroomingServiceItem> items
+    ) {
+
+        return new HistoryPriceView(
+                label,
+                createServiceViews(items),
+                formatEstimateTotal(items)
         );
     }
 
@@ -632,6 +887,40 @@ public class GroomingDashboardService {
             String coatType,
             boolean muzzleRequired,
             String lastRequestAt
+    ) {
+    }
+
+    // ==========================================
+// Grooming history view models
+// ==========================================
+
+    public record HistoryView(
+            Long id,
+            String dogName,
+            String clientName,
+            String clientEmail,
+            String clientPhone,
+            String weightRange,
+            String coatType,
+            boolean muzzleRequired,
+            String customerNote,
+            String statusLabel,
+            String badgeClass,
+            String appointmentLabel,
+            String activityLabel,
+            String activityAt,
+            String summaryPriceLabel,
+            String summaryPrice,
+            String noteLabel,
+            String note,
+            List<HistoryPriceView> pricing
+    ) {
+    }
+
+    public record HistoryPriceView(
+            String label,
+            List<ServiceItemView> services,
+            String total
     ) {
     }
 }

@@ -71,6 +71,11 @@ public class GroomerController {
                 dashboardService.loadClientDirectory()
         );
 
+        model.addAttribute(
+                "groomingHistory",
+                dashboardService.loadHistory()
+        );
+
         return "groomer";
     }
 }
