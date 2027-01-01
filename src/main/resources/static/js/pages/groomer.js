@@ -2450,3 +2450,113 @@ document.addEventListener('DOMContentLoaded', function () {
         updateCompletionControls();
     });
 });
+
+// ==========================================
+// Grooming client directory search
+// ==========================================
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    const directory = document.querySelector(
+        '[data-client-directory]'
+    );
+
+    if (!directory) {
+
+        return;
+    }
+
+    const search = directory.querySelector(
+        '[data-client-search]'
+    );
+
+    const count = directory.querySelector(
+        '[data-client-result-count]'
+    );
+
+    const empty = directory.querySelector(
+        '[data-client-no-results]'
+    );
+
+    function normalize(value) {
+
+        return value.trim()
+            .toLowerCase()
+            .replace(/\s+/g, ' ');
+    }
+
+    // Prepare searchable client information.
+
+    const clients = Array.from(
+        directory.querySelectorAll('[data-client-card]')
+    ).map(function (card) {
+
+        return {
+
+            card,
+
+            searchText: Array.from(
+                card.querySelectorAll(
+                    '[data-client-search-text]'
+                )
+            )
+                .map(element =>
+                    normalize(element.textContent)
+                )
+                .join(' '),
+
+            phoneDigits: card.querySelector(
+                '[data-client-phone]'
+            ).textContent.replace(/\D/g, '')
+        };
+    });
+
+    // ==========================================
+    // Filter matching grooming clients
+    // ==========================================
+
+    function filterClients() {
+
+        const query = normalize(search.value);
+
+        const words = query.split(' ')
+            .filter(Boolean);
+
+        const phoneQuery = /^[+\d\s().-]+$/.test(query)
+            ? query.replace(/\D/g, '')
+            : '';
+
+        let visibleCount = 0;
+
+        clients.forEach(function (client) {
+
+            const matches = words.every(word =>
+                client.searchText.includes(word)
+            ) || (
+                phoneQuery !== ''
+                && client.phoneDigits.includes(phoneQuery)
+            );
+
+            client.card.hidden = !matches;
+
+            if (matches) {
+
+                visibleCount++;
+            }
+        });
+
+        count.textContent =
+            'Showing ' + visibleCount
+            + ' of ' + clients.length
+            + ' clients';
+
+        empty.hidden = visibleCount !== 0;
+    }
+
+    search.addEventListener(
+        'input',
+        filterClients
+    );
+
+    filterClients();
+});

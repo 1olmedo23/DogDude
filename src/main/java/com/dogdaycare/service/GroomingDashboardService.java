@@ -7,6 +7,9 @@ import com.dogdaycare.model.GroomingServiceItem;
 import com.dogdaycare.repository.GroomingRequestRepository;
 import com.dogdaycare.repository.GroomingServiceItemRepository;
 import com.dogdaycare.service.GroomerDocumentAccessService.DocumentView;
+import com.dogdaycare.model.GroomingClient;
+import com.dogdaycare.repository.GroomingClientRepository;
+import com.dogdaycare.repository.GroomingRequestRepository.ClientRequestSummary;
 
 import java.util.HashMap;
 
@@ -38,17 +41,21 @@ public class GroomingDashboardService {
 
     private final GroomerDocumentAccessService documentAccessService;
 
+    private final GroomingClientRepository clientRepository;
+
     public GroomingDashboardService(
             GroomingRequestRepository requestRepository,
             GroomingServiceItemRepository serviceItemRepository,
             Clock businessClock,
-            GroomerDocumentAccessService documentAccessService
+            GroomerDocumentAccessService documentAccessService,
+            GroomingClientRepository clientRepository
     ) {
 
         this.requestRepository = requestRepository;
         this.serviceItemRepository = serviceItemRepository;
         this.businessClock = businessClock;
         this.documentAccessService = documentAccessService;
+        this.clientRepository = clientRepository;
     }
 
     // ==========================================
@@ -146,6 +153,148 @@ public class GroomingDashboardService {
                 completedServices,
                 appointmentDays
         );
+    }
+
+    // ==========================================
+// Load grooming client directory
+// ==========================================
+
+    public List<ClientView> loadClientDirectory() {
+
+        List<GroomingClient> clients =
+                clientRepository.findAllByOrderByFullNameAsc();
+
+        if (clients.isEmpty()) {
+
+            return List.of();
+        }
+
+        // Group lightweight request summaries by client ID.
+
+        Map<Long, List<ClientRequestSummary>> requestsByClient =
+                requestRepository.findClientRequestSummaries()
+                        .stream()
+                        .collect(
+                                Collectors.groupingBy(
+                                        ClientRequestSummary::getClientId
+                                )
+                        );
+
+        return clients.stream()
+                .map(client -> createClientView(
+                        client,
+                        requestsByClient.getOrDefault(
+                                client.getId(),
+                                List.of()
+                        )
+                ))
+                .toList();
+    }
+
+// ==========================================
+// Convert grooming client information
+// ==========================================
+
+    private ClientView createClientView(
+            GroomingClient client,
+            List<ClientRequestSummary> requests
+    ) {
+
+        List<ClientDogView> dogs =
+                createClientDogViews(requests);
+
+        boolean daycareAccountLinked =
+                client.getUser() != null;
+
+        String customerType = daycareAccountLinked
+                ? "Daycare account linked"
+                : "Grooming-only customer";
+
+        long pendingRequests = requests.stream()
+                .filter(request ->
+                        request.getStatus()
+                                == GroomingRequestStatus.PENDING
+                )
+                .count();
+
+        long scheduledAppointments = requests.stream()
+                .filter(request ->
+                        request.getStatus()
+                                == GroomingRequestStatus.SCHEDULED
+                )
+                .count();
+
+        long completedServices = requests.stream()
+                .filter(request ->
+                        request.getStatus()
+                                == GroomingRequestStatus.COMPLETED
+                )
+                .count();
+
+        return new ClientView(
+                client.getId(),
+                client.getFullName(),
+                client.getEmail(),
+                formatPhone(client.getPhone()),
+                daycareAccountLinked,
+                customerType,
+                dogs,
+                pendingRequests,
+                scheduledAppointments,
+                completedServices
+        );
+    }
+
+// ==========================================
+// Group dogs using latest submitted information
+// ==========================================
+
+    private List<ClientDogView> createClientDogViews(
+            List<ClientRequestSummary> requests
+    ) {
+
+        Map<String, ClientDogView> dogsByName =
+                new LinkedHashMap<>();
+
+        DateTimeFormatter dateFormatter =
+                DateTimeFormatter.ofPattern(
+                                "MMM d, yyyy",
+                                Locale.US
+                        )
+                        .withZone(businessClock.getZone());
+
+        // Requests are already ordered newest first.
+
+        for (ClientRequestSummary request : requests) {
+
+            String dogName = request.getDogName().strip();
+
+            String nameKey =
+                    dogName.toLowerCase(Locale.ROOT);
+
+            dogsByName.computeIfAbsent(
+                    nameKey,
+                    key -> new ClientDogView(
+                            dogName,
+                            request.getWeightRange().getDisplayName(),
+                            request.getCoatType().getDisplayName(),
+                            request.getMuzzleRequired(),
+                            dateFormatter.format(
+                                    request.getCreatedAt()
+                            )
+                    )
+            );
+        }
+
+        return dogsByName.values()
+                .stream()
+                .sorted(
+                        Comparator.comparing(
+                                ClientDogView::dogName,
+                                String.CASE_INSENSITIVE_ORDER
+                        )
+                )
+                .toList();
     }
 
     // ==========================================
@@ -456,6 +605,33 @@ public class GroomingDashboardService {
     public record ServiceItemView(
             String serviceName,
             String price
+    ) {
+    }
+
+    // ==========================================
+// Grooming client directory view models
+// ==========================================
+
+    public record ClientView(
+            Long id,
+            String fullName,
+            String email,
+            String phone,
+            boolean daycareAccountLinked,
+            String customerType,
+            List<ClientDogView> dogs,
+            long pendingRequests,
+            long scheduledAppointments,
+            long completedServices
+    ) {
+    }
+
+    public record ClientDogView(
+            String dogName,
+            String weightRange,
+            String coatType,
+            boolean muzzleRequired,
+            String lastRequestAt
     ) {
     }
 }

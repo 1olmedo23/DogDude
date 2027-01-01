@@ -16,6 +16,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import com.dogdaycare.service.GroomingDashboardService.AppointmentDayView;
+import com.dogdaycare.service.GroomingDashboardService.RequestView;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -230,9 +231,31 @@ class GroomingDashboardIntegrationTest {
                 .andExpect(content().string(
                         containsString("Please call before scheduling.")
                 ))
+                // The denied dog's name is allowed in the client directory.
+
                 .andExpect(content().string(
-                        not(containsString("Dashboard Test Denied Dog"))
-                ));
+                        containsString("Dashboard Test Denied Dog")
+                ))
+
+// However, the denied request must not appear
+// in the pending requests collection.
+
+                .andExpect(mvcResult -> {
+
+                    List<?> pendingRequests = (List<?>) mvcResult
+                            .getModelAndView()
+                            .getModel()
+                            .get("pendingRequests");
+
+                    assertThat(
+                            pendingRequests.stream()
+                                    .map(RequestView.class::cast)
+                                    .map(RequestView::dogName)
+                                    .toList()
+                    )
+                            .contains("Dashboard Test Buddy")
+                            .doesNotContain("Dashboard Test Denied Dog");
+                });
     }
 
     @Test

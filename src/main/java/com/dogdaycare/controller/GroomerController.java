@@ -66,6 +66,11 @@ public class GroomerController {
                 GroomingAddOnCategory.values()
         );
 
+        model.addAttribute(
+                "groomingClients",
+                dashboardService.loadClientDirectory()
+        );
+
         return "groomer";
     }
 }

@@ -476,6 +476,7 @@
         </section>
 
         <!-- Clients -->
+
         <section class="tab-pane fade"
                  id="clients"
                  role="tabpanel"
@@ -485,8 +486,228 @@
 
                 <h2>Grooming Clients</h2>
 
-                <div class="groomer-empty-state">
+                <!-- Empty directory -->
+
+                <div class="groomer-empty-state"
+                     th:if="${groomingClients.isEmpty()}">
+
                     No grooming clients yet.
+
+                </div>
+
+                <div th:unless="${groomingClients.isEmpty()}"
+                     data-client-directory>
+
+                    <!-- Client search -->
+
+                    <div class="mb-3">
+
+                        <label class="visually-hidden"
+                               for="groomingClientSearch">
+
+                            Search grooming clients
+
+                        </label>
+
+                        <input type="search"
+                               id="groomingClientSearch"
+                               class="form-control"
+                               data-client-search
+                               aria-controls="groomingClientGrid"
+                               placeholder="Search by client, dog, email or phone...">
+
+                    </div>
+
+                    <p class="small text-muted mb-3"
+                       data-client-result-count
+                       aria-live="polite"
+                       th:text="|Showing ${groomingClients.size()} of ${groomingClients.size()} clients|">
+
+                        Showing clients
+
+                    </p>
+
+                    <!-- Client cards -->
+
+                    <div class="row g-4"
+                         id="groomingClientGrid">
+
+                        <div class="col-12 col-lg-6"
+                             th:each="client : ${groomingClients}"
+                             data-client-card>
+
+                            <article class="groomer-request-card h-100">
+
+                                <div class="d-flex justify-content-between
+                                    align-items-start flex-wrap gap-2 mb-2">
+
+                                    <h3 class="text-break"
+                                        data-client-search-text
+                                        th:text="${client.fullName()}">
+
+                                        Client name
+
+                                    </h3>
+
+                                    <span class="badge"
+                                          th:classappend="${client.daycareAccountLinked()}
+                                      ? 'bg-primary-subtle text-primary-emphasis'
+                                      : 'bg-secondary-subtle text-secondary-emphasis'"
+                                          th:text="${client.customerType()}">
+
+                                Customer type
+
+                            </span>
+
+                                </div>
+
+                                <!-- Contact information -->
+
+                                <div class="small text-muted mb-3">
+
+                                    <div class="text-break"
+                                         data-client-search-text
+                                         th:text="${client.email()}">
+
+                                        Email address
+
+                                    </div>
+
+                                    <div data-client-phone
+                                         data-client-search-text
+                                         th:text="${client.phone()}">
+
+                                        Phone number
+
+                                    </div>
+
+                                </div>
+
+                                <!-- Associated dogs -->
+
+                                <div class="mb-3">
+
+                                    <div class="small fw-semibold mb-2">
+                                        Dogs
+                                    </div>
+
+                                    <div class="small text-muted"
+                                         th:if="${client.dogs().isEmpty()}">
+
+                                        No dog information available.
+
+                                    </div>
+
+                                    <div class="d-flex flex-wrap gap-2">
+
+                                <span class="badge bg-light border
+                                             text-dark text-wrap text-break"
+                                      th:each="dog : ${client.dogs()}"
+                                      data-client-search-text
+                                      th:text="${dog.dogName()}">
+
+                                    Dog name
+
+                                </span>
+
+                                    </div>
+
+                                </div>
+
+                                <!-- Grooming activity -->
+
+                                <div class="row g-2 text-center mb-3">
+
+                                    <div class="col-4">
+
+                                        <div class="border rounded p-2 h-100">
+
+                                            <strong class="d-block fs-5"
+                                                    th:text="${client.pendingRequests()}">
+
+                                                0
+
+                                            </strong>
+
+                                            <span class="small text-muted">
+                                        Pending
+                                    </span>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="col-4">
+
+                                        <div class="border rounded p-2 h-100">
+
+                                            <strong class="d-block fs-5"
+                                                    th:text="${client.scheduledAppointments()}">
+
+                                                0
+
+                                            </strong>
+
+                                            <span class="small text-muted">
+                                        Scheduled
+                                    </span>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="col-4">
+
+                                        <div class="border rounded p-2 h-100">
+
+                                            <strong class="d-block fs-5"
+                                                    th:text="${client.completedServices()}">
+
+                                                0
+
+                                            </strong>
+
+                                            <span class="small text-muted">
+                                        Completed
+                                    </span>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                                <!-- Client profile -->
+
+                                <div class="groomer-request-footer">
+
+                                    <button type="button"
+                                            class="btn btn-primary"
+                                            data-bs-toggle="modal"
+                                            th:attr="data-bs-target=|#groomingClientModal-${client.id()}|">
+
+                                        View Profile
+
+                                    </button>
+
+                                </div>
+
+                            </article>
+
+                        </div>
+
+                    </div>
+
+                    <!-- No matching search results -->
+
+                    <div class="groomer-empty-state"
+                         data-client-no-results
+                         hidden>
+
+                        No grooming clients match your search.
+
+                    </div>
+
                 </div>
 
             </div>
@@ -514,6 +735,286 @@
     </div>
 
 </main>
+
+<!-- ==========================================
+     Grooming Client Profiles
+     ========================================== -->
+
+<div class="modal fade groomer-request-modal"
+     th:each="client : ${groomingClients}"
+     th:id="|groomingClientModal-${client.id()}|"
+     th:attr="aria-labelledby=|groomingClientTitle-${client.id()}|"
+     tabindex="-1"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-lg
+                modal-dialog-centered
+                modal-dialog-scrollable
+                modal-fullscreen-sm-down">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <div>
+
+                    <h2 class="modal-title fs-4 text-break"
+                        th:id="|groomingClientTitle-${client.id()}|"
+                        th:text="${client.fullName()}">
+
+                        Client name
+
+                    </h2>
+
+                    <span class="small text-muted"
+                          th:text="|Client #${client.id()}|">
+
+                        Client number
+
+                    </span>
+
+                </div>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Close">
+                </button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <!-- Customer account type -->
+
+                <div class="d-flex flex-wrap gap-2 mb-3">
+
+                    <span class="badge"
+                          th:classappend="${client.daycareAccountLinked()}
+                              ? 'bg-primary-subtle text-primary-emphasis'
+                              : 'bg-secondary-subtle text-secondary-emphasis'"
+                          th:text="${client.customerType()}">
+
+                        Customer type
+
+                    </span>
+
+                </div>
+
+                <!-- Customer information -->
+
+                <section class="groomer-detail-section">
+
+                    <h3>Customer Information</h3>
+
+                    <dl class="row mb-0">
+
+                        <dt class="col-sm-4">Name</dt>
+
+                        <dd class="col-sm-8"
+                            th:text="${client.fullName()}">
+
+                            Customer name
+
+                        </dd>
+
+                        <dt class="col-sm-4">Email</dt>
+
+                        <dd class="col-sm-8 text-break"
+                            th:text="${client.email()}">
+
+                            Email address
+
+                        </dd>
+
+                        <dt class="col-sm-4">Phone</dt>
+
+                        <dd class="col-sm-8"
+                            th:text="${client.phone()}">
+
+                            Phone number
+
+                        </dd>
+
+                    </dl>
+
+                </section>
+
+                <!-- Dog information -->
+
+                <section class="groomer-detail-section">
+
+                    <h3>Dog Information</h3>
+
+                    <p class="small text-muted">
+
+                        Latest information submitted by the customer
+                        for each dog.
+
+                    </p>
+
+                    <div class="groomer-empty-state"
+                         th:if="${client.dogs().isEmpty()}">
+
+                        No dog information available.
+
+                    </div>
+
+                    <article class="border rounded bg-white p-3 mb-3"
+                             th:each="dog : ${client.dogs()}">
+
+                        <div class="d-flex justify-content-between
+                                    align-items-start flex-wrap gap-2 mb-3">
+
+                            <h4 class="fs-5 fw-semibold mb-0 text-break"
+                                th:text="${dog.dogName()}">
+
+                                Dog name
+
+                            </h4>
+
+                            <span class="badge bg-warning-subtle
+                                         text-warning-emphasis"
+                                  th:if="${dog.muzzleRequired()}">
+
+                                Muzzle required
+
+                            </span>
+
+                        </div>
+
+                        <dl class="row mb-0">
+
+                            <dt class="col-sm-4">Weight</dt>
+
+                            <dd class="col-sm-8"
+                                th:text="${dog.weightRange()}">
+
+                                Weight range
+
+                            </dd>
+
+                            <dt class="col-sm-4">Coat type</dt>
+
+                            <dd class="col-sm-8"
+                                th:text="${dog.coatType()}">
+
+                                Coat type
+
+                            </dd>
+
+                            <dt class="col-sm-4">Muzzle required</dt>
+
+                            <dd class="col-sm-8"
+                                th:text="${dog.muzzleRequired()} ? 'Yes' : 'No'">
+
+                                No
+
+                            </dd>
+
+                            <dt class="col-sm-4">Last request</dt>
+
+                            <dd class="col-sm-8"
+                                th:text="${dog.lastRequestAt()}">
+
+                                Request date
+
+                            </dd>
+
+                        </dl>
+
+                    </article>
+
+                </section>
+
+                <!-- Grooming activity -->
+
+                <section class="groomer-detail-section">
+
+                    <h3>Grooming Activity</h3>
+
+                    <div class="row g-2 text-center">
+
+                        <div class="col-4">
+
+                            <div class="border rounded bg-white p-2 h-100">
+
+                                <strong class="d-block fs-4"
+                                        th:text="${client.pendingRequests()}">
+
+                                    0
+
+                                </strong>
+
+                                <span class="small text-muted">
+                                    Pending
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-4">
+
+                            <div class="border rounded bg-white p-2 h-100">
+
+                                <strong class="d-block fs-4"
+                                        th:text="${client.scheduledAppointments()}">
+
+                                    0
+
+                                </strong>
+
+                                <span class="small text-muted">
+                                    Scheduled
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-4">
+
+                            <div class="border rounded bg-white p-2 h-100">
+
+                                <strong class="d-block fs-4"
+                                        th:text="${client.completedServices()}">
+
+                                    0
+
+                                </strong>
+
+                                <span class="small text-muted">
+                                    Completed
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+
+                    Close
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
 
 <!-- ==========================================
      Grooming request details
@@ -1915,7 +2416,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 <script th:src="@{/js/custom.js?v=20261213}"></script>
-<script th:src="@{/js/pages/groomer.js?v=2026122902}"></script>
+<script th:src="@{/js/pages/groomer.js?v=2026123001}"></script>
 
 </body>
 </html>
