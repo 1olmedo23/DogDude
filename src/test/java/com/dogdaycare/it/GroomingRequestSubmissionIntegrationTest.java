@@ -23,6 +23,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.transaction.TestTransaction;
+import com.dogdaycare.service.GroomingNotificationService;
+import org.springframework.boot.test.mock.mockito.MockBean;
 
 import java.io.IOException;
 import java.time.Clock;
@@ -76,6 +78,9 @@ class GroomingRequestSubmissionIntegrationTest {
 
     @MockBean
     private GroomingDocumentService documentService;
+
+    @MockBean
+    private GroomingNotificationService notificationService;
 
     // --------------------------------------------------
     // TEST 1: Complete grooming-only customer submission.

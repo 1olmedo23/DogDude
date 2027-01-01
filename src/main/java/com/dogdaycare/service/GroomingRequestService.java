@@ -77,6 +77,8 @@ public class GroomingRequestService {
 
     private final Validator validator;
 
+    private final GroomingNotificationService notificationService;
+
     public GroomingRequestService(
             GroomingCustomerIdentificationService identificationService,
             GroomingVaccineEligibilityService vaccineEligibilityService,
@@ -87,7 +89,8 @@ public class GroomingRequestService {
             GroomingServiceItemRepository serviceItemRepository,
             GroomingDocumentRepository documentRepository,
             UserRepository userRepository,
-            Validator validator
+            Validator validator,
+            GroomingNotificationService notificationService
     ) {
 
         this.identificationService = identificationService;
@@ -100,6 +103,7 @@ public class GroomingRequestService {
         this.documentRepository = documentRepository;
         this.userRepository = userRepository;
         this.validator = validator;
+        this.notificationService = notificationService;
     }
 
     // --------------------------------------------------
@@ -235,6 +239,14 @@ public class GroomingRequestService {
         // completes successfully.
 
         requestRepository.flush();
+
+// Send the confirmation only after the request,
+// estimated services and document metadata commit.
+
+        notificationService.scheduleRequestConfirmation(
+                request,
+                estimate
+        );
 
         return new SubmissionResult(
                 request.getId(),
